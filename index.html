@@ -7,6 +7,7 @@
     
     <!-- Configurações PWA (Mobile App Native Feel) -->
     <meta name="theme-color" content="#1B365D">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="AgendaPASCOMNSF2027">
@@ -100,6 +101,9 @@
             </div>
             
             <div class="flex flex-wrap items-center justify-center gap-2">
+                <button id="installAppBtn" onclick="installPWAApp()" class="hidden px-3.5 py-2 bg-catholic-gold hover:bg-catholic-goldHover text-catholic-navy font-bold text-xs rounded-lg shadow flex items-center gap-2 transition-all">
+                    <i class="fa-solid fa-mobile-screen-button"></i> Instalar App
+                </button>
                 <button onclick="openModal()" class="px-3.5 py-2 bg-white text-catholic-navy hover:bg-slate-100 font-semibold text-xs rounded-lg shadow flex items-center gap-2 transition-all">
                     <i class="fa-solid fa-plus text-catholic-gold"></i> Novo Evento
                 </button>
@@ -680,26 +684,99 @@
 
     <!-- LÓGICA DE INTERFACE, RECORRÊNCIA, PARTICIPANTES E ALERTAS -->
     <script>
-        // Manifest PWA Dinâmico
+        // Manifest PWA Dinâmico e Gatilho de Instalação (Android / Chrome / Edge)
+        let deferredInstallPrompt = null;
+
         try {
+            const appIconUrl = "https://cdn-icons-png.flaticon.com/512/2913/2913462.png";
+            const startUrlHref = (window.location && window.location.href && window.location.href.startsWith('http'))
+                ? window.location.href
+                : "./";
+
             const dynamicManifest = {
                 "name": "Agenda PASCOM NSF 2027 - Arquidiocese de Vitória",
                 "short_name": "AgendaPASCOM2027",
-                "start_url": "./",
+                "id": "agenda-pascom-nsf-2027",
+                "start_url": startUrlHref,
+                "scope": "./",
                 "display": "standalone",
                 "background_color": "#1B365D",
                 "theme_color": "#1B365D",
                 "icons": [
                     {
-                        "src": "https://cdn-icons-png.flaticon.com/512/2913/2913462.png",
+                        "src": appIconUrl,
                         "sizes": "192x192",
-                        "type": "image/png"
+                        "type": "image/png",
+                        "purpose": "any"
+                    },
+                    {
+                        "src": appIconUrl,
+                        "sizes": "512x512",
+                        "type": "image/png",
+                        "purpose": "any"
                     }
                 ]
             };
             const blobManifest = new Blob([JSON.stringify(dynamicManifest)], { type: 'application/json' });
-            document.getElementById('manifest-placeholder').setAttribute('href', URL.createObjectURL(blobManifest));
+            const manifestLink = document.getElementById('manifest-placeholder');
+            if (manifestLink) {
+                manifestLink.setAttribute('href', URL.createObjectURL(blobManifest));
+            }
         } catch (e) {}
+
+        // Service Worker compatível com URLs http/https (necessário para instalação PWA em navegadores)
+        if ('serviceWorker' in navigator && window.location && /^https?:/.test(window.location.protocol)) {
+            try {
+                const swCode = `
+                    const CACHE_NAME = 'pascom-nsf-2027-v2';
+                    self.addEventListener('install', () => self.skipWaiting());
+                    self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+                    self.addEventListener('fetch', (event) => {
+                        if (event.request.method !== 'GET') return;
+                        event.respondWith(
+                            fetch(event.request).catch(() => caches.match(event.request))
+                        );
+                    });
+                `;
+                const blobSW = new Blob([swCode], { type: 'application/javascript' });
+                navigator.serviceWorker.register(URL.createObjectURL(blobSW)).catch(() => {});
+            } catch (e) {}
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            const installBtn = document.getElementById('installAppBtn');
+            if (installBtn) installBtn.classList.remove('hidden');
+        });
+
+        async function installPWAApp() {
+            if (deferredInstallPrompt) {
+                deferredInstallPrompt.prompt();
+                try {
+                    const choice = await deferredInstallPrompt.userChoice;
+                    if (choice && choice.outcome === 'accepted') {
+                        showToastNotification('Agenda PASCOM NSF 2027 instalada no aparelho!');
+                    }
+                } catch (e) {}
+                deferredInstallPrompt = null;
+                const installBtn = document.getElementById('installAppBtn');
+                if (installBtn) installBtn.classList.add('hidden');
+            } else {
+                const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+                if (isIOS) {
+                    showToastNotification('No Safari do iPhone: toque em Compartilhar (↑) e depois em "Adicionar à Tela de Início".');
+                } else {
+                    showToastNotification('Abra o link direto no navegador (Chrome/Edge) e toque no menu ⋮ > "Instalar aplicativo" ou "Adicionar à tela inicial".');
+                }
+            }
+        }
+
+        window.addEventListener('appinstalled', () => {
+            const installBtn = document.getElementById('installAppBtn');
+            if (installBtn) installBtn.classList.add('hidden');
+            showToastNotification('Aplicativo instalado na tela inicial!');
+        });
 
         // Estado Global
         let events = [];
