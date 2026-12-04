@@ -101,7 +101,7 @@
             </div>
             
             <div class="flex flex-wrap items-center justify-center gap-2">
-                <button id="installAppBtn" onclick="installPWAApp()" class="hidden px-3.5 py-2 bg-catholic-gold hover:bg-catholic-goldHover text-catholic-navy font-bold text-xs rounded-lg shadow flex items-center gap-2 transition-all">
+                <button id="installAppBtn" onclick="installPWAApp()" class="px-3.5 py-2 bg-catholic-gold hover:bg-catholic-goldHover text-catholic-navy font-bold text-xs rounded-lg shadow flex items-center gap-2 transition-all">
                     <i class="fa-solid fa-mobile-screen-button"></i> Instalar App
                 </button>
                 <button onclick="openModal()" class="px-3.5 py-2 bg-white text-catholic-navy hover:bg-slate-100 font-semibold text-xs rounded-lg shadow flex items-center gap-2 transition-all">
@@ -450,6 +450,40 @@
         </div>
     </footer>
 
+    <!-- MODAL DE INSTRUÇÕES DE INSTALAÇÃO NO CELULAR -->
+    <div id="installHelpModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+            <div class="bg-catholic-navy px-6 py-4 text-white flex justify-between items-center border-b-2 border-catholic-gold">
+                <h3 class="font-bold text-base flex items-center gap-2">
+                    <i class="fa-solid fa-mobile-screen-button text-catholic-gold"></i> Instalar Agenda PASCOM NSF 2027
+                </h3>
+                <button onclick="closeInstallHelpModal()" class="text-slate-300 hover:text-white text-xl">&times;</button>
+            </div>
+            <div class="p-6 space-y-4 text-xs text-slate-700 leading-relaxed">
+                <div id="installContextNotice" class="bg-amber-50 border border-amber-200 text-amber-900 p-3 rounded-lg">
+                    <strong>Dica importante:</strong> Se você estiver vendo esta página dentro de uma janela de prévia ou embutida, abra primeiro o link diretamente no navegador (Chrome, Edge ou Safari) para que o aparelho reconheça a instalação como aplicativo.
+                </div>
+                <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-1.5">
+                    <div class="font-bold text-catholic-navy text-sm"><i class="fa-brands fa-android mr-1 text-emerald-600"></i> Android (Chrome / Edge):</div>
+                    <p>1. Abra o link direto no navegador.</p>
+                    <p>2. Toque nos <strong>três pontinhos (⋮)</strong> no canto superior direito.</p>
+                    <p>3. Escolha <strong>"Instalar aplicativo"</strong> ou <strong>"Adicionar à tela inicial"</strong>.</p>
+                </div>
+                <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-1.5">
+                    <div class="font-bold text-catholic-navy text-sm"><i class="fa-brands fa-apple mr-1 text-slate-800"></i> iPhone / iPad (Safari):</div>
+                    <p>1. Abra o link no <strong>Safari</strong>.</p>
+                    <p>2. Toque no ícone de <strong>Compartilhar (quadrado com seta para cima)</strong>.</p>
+                    <p>3. Role para baixo e toque em <strong>"Adicionar à Tela de Início"</strong>.</p>
+                </div>
+                <div class="flex justify-end pt-2">
+                    <button type="button" onclick="closeInstallHelpModal()" class="px-4 py-2 bg-catholic-navy hover:bg-slate-800 text-white font-semibold rounded-lg">
+                        Entendi
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- FIREBASE E SINCRONIZAÇÃO EM TEMPO REAL -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -689,17 +723,16 @@
 
         try {
             const appIconUrl = "https://cdn-icons-png.flaticon.com/512/2913/2913462.png";
-            const startUrlHref = (window.location && window.location.href && window.location.href.startsWith('http'))
+            const currentUrl = (window.location && window.location.href && window.location.href.startsWith('http'))
                 ? window.location.href
                 : "./";
 
             const dynamicManifest = {
                 "name": "Agenda PASCOM NSF 2027 - Arquidiocese de Vitória",
                 "short_name": "AgendaPASCOM2027",
-                "id": "agenda-pascom-nsf-2027",
-                "start_url": startUrlHref,
-                "scope": "./",
+                "start_url": currentUrl,
                 "display": "standalone",
+                "orientation": "portrait-primary",
                 "background_color": "#1B365D",
                 "theme_color": "#1B365D",
                 "icons": [
@@ -728,7 +761,7 @@
         if ('serviceWorker' in navigator && window.location && /^https?:/.test(window.location.protocol)) {
             try {
                 const swCode = `
-                    const CACHE_NAME = 'pascom-nsf-2027-v2';
+                    const CACHE_NAME = 'pascom-nsf-2027-v3';
                     self.addEventListener('install', () => self.skipWaiting());
                     self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
                     self.addEventListener('fetch', (event) => {
@@ -747,8 +780,31 @@
             e.preventDefault();
             deferredInstallPrompt = e;
             const installBtn = document.getElementById('installAppBtn');
-            if (installBtn) installBtn.classList.remove('hidden');
+            if (installBtn) {
+                installBtn.classList.remove('hidden');
+                installBtn.innerHTML = `<i class="fa-solid fa-download"></i> Instalar App`;
+            }
         });
+
+        function openInstallHelpModal() {
+            const modal = document.getElementById('installHelpModal');
+            const notice = document.getElementById('installContextNotice');
+            if (notice) {
+                const inIframe = window.self !== window.top;
+                const isHttp = window.location && /^https?:/.test(window.location.protocol);
+                if (!isHttp || inIframe) {
+                    notice.innerHTML = `<strong>Atenção ao link atual:</strong> Esta página está aberta ${inIframe ? 'dentro de uma prévia/moldura' : 'fora de um servidor HTTPS'}. Para instalar como aplicativo no celular, abra o link direto no navegador (Chrome ou Safari) em conexão <strong>HTTPS</strong>.`;
+                } else {
+                    notice.innerHTML = `<strong>Como instalar no seu aparelho:</strong> Caso a janela de instalação não abra automaticamente ao tocar em "Instalar App", siga os passos abaixo no seu navegador:`;
+                }
+            }
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeInstallHelpModal() {
+            const modal = document.getElementById('installHelpModal');
+            if (modal) modal.classList.add('hidden');
+        }
 
         async function installPWAApp() {
             if (deferredInstallPrompt) {
@@ -760,21 +816,14 @@
                     }
                 } catch (e) {}
                 deferredInstallPrompt = null;
-                const installBtn = document.getElementById('installAppBtn');
-                if (installBtn) installBtn.classList.add('hidden');
             } else {
-                const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-                if (isIOS) {
-                    showToastNotification('No Safari do iPhone: toque em Compartilhar (↑) e depois em "Adicionar à Tela de Início".');
-                } else {
-                    showToastNotification('Abra o link direto no navegador (Chrome/Edge) e toque no menu ⋮ > "Instalar aplicativo" ou "Adicionar à tela inicial".');
-                }
+                openInstallHelpModal();
             }
         }
 
         window.addEventListener('appinstalled', () => {
             const installBtn = document.getElementById('installAppBtn');
-            if (installBtn) installBtn.classList.add('hidden');
+            if (installBtn) installBtn.innerHTML = `<i class="fa-solid fa-check"></i> App Instalado`;
             showToastNotification('Aplicativo instalado na tela inicial!');
         });
 
