@@ -685,7 +685,51 @@
         let availableCategories = ["Liturgia", "Arquidiocese", "Catequese", "ECC / Família", "RCC", "CNBB", "PASCOM"];
         let deferredInstallPrompt = null;
 
-        // Ícone SVG gerado localmente para PWA
+        // Gera ícone PNG real via Canvas para máxima compatibilidade com Chrome/Android PWA
+        function createPngIconDataUrl(size = 512) {
+            try {
+                const canvas = document.createElement('canvas');
+                canvas.width = size;
+                canvas.height = size;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return '';
+
+                // Fundo azul marinho com cantos arredondados
+                const radius = size * 0.18;
+                ctx.fillStyle = '#1B365D';
+                ctx.beginPath();
+                ctx.moveTo(radius, 0);
+                ctx.lineTo(size - radius, 0);
+                ctx.quadraticCurveTo(size, 0, size, radius);
+                ctx.lineTo(size, size - radius);
+                ctx.quadraticCurveTo(size, size, size - radius, size);
+                ctx.lineTo(radius, size);
+                ctx.quadraticCurveTo(0, size, 0, size - radius);
+                ctx.lineTo(0, radius);
+                ctx.quadraticCurveTo(0, 0, radius, 0);
+                ctx.closePath();
+                ctx.fill();
+
+                // Círculo dourado central
+                ctx.fillStyle = '#D4AF37';
+                ctx.beginPath();
+                ctx.arc(size / 2, size / 2, size * 0.33, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Texto PASCOM
+                ctx.fillStyle = '#1B365D';
+                ctx.font = `bold ${Math.round(size * 0.16)}px Arial, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('PASCOM', size / 2, size / 2 + size * 0.01);
+
+                return canvas.toDataURL('image/png');
+            } catch (e) {
+                return '';
+            }
+        }
+
+        const appIconPng = createPngIconDataUrl(512);
         const appIconSvg = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
                 <rect width="512" height="512" rx="96" fill="#1B365D"/>
@@ -693,34 +737,89 @@
                 <text x="256" y="275" font-family="Arial, sans-serif" font-size="95" font-weight="bold" fill="#1B365D" text-anchor="middle">PASCOM</text>
             </svg>
         `);
-        document.getElementById('apple-icon-placeholder').setAttribute('href', appIconSvg);
+        const activeIconUrl = appIconPng || appIconSvg;
+        document.getElementById('apple-icon-placeholder').setAttribute('href', activeIconUrl);
 
-        // Manifest PWA Dinâmico
+        // Manifest PWA Dinâmico com ícones PNG compatíveis com Android/Chrome
+        const currentDirPath = (() => {
+            const p = window.location.pathname || '/';
+            if (p.endsWith('/')) return p;
+            const lastSlash = p.lastIndexOf('/');
+            return lastSlash >= 0 ? p.slice(0, lastSlash + 1) : './';
+        })();
+
         const dynamicManifest = {
             name: "Agenda PASCOM",
             short_name: "Agenda PASCOM",
             description: "Agenda de eventos litúrgicos e pastorais",
-            start_url: window.location.pathname || "./",
+            id: currentDirPath,
+            start_url: currentDirPath,
+            scope: currentDirPath,
             display: "standalone",
+            orientation: "portrait-primary",
             background_color: "#1B365D",
             theme_color: "#1B365D",
-            icons: [
-                { src: appIconSvg, sizes: "192x192", type: "image/svg+xml" },
-                { src: appIconSvg, sizes: "512x512", type: "image/svg+xml" }
-            ]
+            icons: appIconPng
+                ? [
+                    { src: appIconPng, sizes: "192x192", type: "image/png", purpose: "any" },
+                    { src: appIconPng, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+                ]
+                : [
+                    { src: appIconSvg, sizes: "192x192", type: "image/svg+xml" },
+                    { src: appIconSvg, sizes: "512x512", type: "image/svg+xml" }
+                ]
         };
         const blobManifest = new Blob([JSON.stringify(dynamicManifest)], { type: 'application/json' });
         document.getElementById('manifest-placeholder').setAttribute('href', URL.createObjectURL(blobManifest));
 
+        // Registro de Service Worker para critérios PWA de instalação
+        if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+            const swCode = `
+                const CACHE_NAME = 'agenda-pascom-v1';
+                self.addEventListener('install', (event) => {
+                    self.skipWaiting();
+                    event.waitUntil(
+                        caches.open(CACHE_NAME).then((cache) => cache.addAll(['./']).catch(() => {}))
+                    );
+                });
+                self.addEventListener('activate', (event) => {
+                    event.waitUntil(self.clients.claim());
+                });
+                self.addEventListener('fetch', (event) => {
+                    if (event.request.method !== 'GET') return;
+                    event.respondWith(
+                        fetch(event.request).catch(() => caches.match(event.request))
+                    );
+                });
+            `;
+            const blobSW = new Blob([swCode], { type: 'application/javascript' });
+            navigator.serviceWorker.register(URL.createObjectURL(blobSW), { scope: './' }).catch(() => {});
+        }
+
         window.addEventListener('beforeinstallprompt', (e) => {
             e.preventDefault();
             deferredInstallPrompt = e;
+            const btnInstall = document.getElementById('btnInstallApp');
+            if (btnInstall) {
+                btnInstall.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
+                btnInstall.classList.add('bg-emerald-500', 'hover:bg-emerald-600', 'ring-2', 'ring-white/60');
+            }
+        });
+
+        window.addEventListener('appinstalled', () => {
+            deferredInstallPrompt = null;
+            showToastNotification("Agenda PASCOM instalada na tela inicial!");
         });
 
         function openInstallHelpModal() {
             if (deferredInstallPrompt) {
                 deferredInstallPrompt.prompt();
-                deferredInstallPrompt.userChoice.then(() => { deferredInstallPrompt = null; });
+                deferredInstallPrompt.userChoice.then((choiceResult) => {
+                    if (choiceResult && choiceResult.outcome === 'accepted') {
+                        showToastNotification("Instalação iniciada!");
+                    }
+                    deferredInstallPrompt = null;
+                }).catch(() => {});
                 return;
             }
             const warningBox = document.getElementById('iframeWarningBox');
