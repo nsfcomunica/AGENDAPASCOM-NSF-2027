@@ -744,7 +744,7 @@
         // Registra o Service Worker real (sw.js) na mesma pasta do repositório
         if ('serviceWorker' in navigator && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js').catch(() => {});
+                navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
             });
         }
 

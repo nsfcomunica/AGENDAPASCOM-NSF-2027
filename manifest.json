@@ -2,7 +2,7 @@
   "name": "Agenda PASCOM",
   "short_name": "Agenda PASCOM",
   "description": "Gestão de eventos litúrgicos, escalas e atividades pastorais da PASCOM",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
@@ -19,7 +19,7 @@
       "src": "https://cdn-icons-png.flaticon.com/512/2913/2913462.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "maskable"
     }
   ]
 }

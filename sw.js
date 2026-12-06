@@ -1,4 +1,4 @@
-const CACHE_NAME = 'agenda-pascom-pwa-v1';
+const CACHE_NAME = 'agenda-pascom-pwa-v2';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -26,11 +26,13 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
 
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        if (response && response.status === 200 && response.type === 'basic') {
+        if (response && response.status === 200) {
           const responseClone = response.clone();
           caches.open(CACHE_NAME).then((cache) => {
             cache.put(event.request, responseClone);
