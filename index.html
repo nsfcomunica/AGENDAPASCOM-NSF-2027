@@ -2105,6 +2105,9 @@
                     } else if (!auth.currentUser) {
                         await signInAnonymously(auth);
                     }
+                    if (navigator.onLine) {
+                        updateSyncBadge(true);
+                    }
                 } catch (err) {
                     updateSyncBadge(false);
                     if (window.loadEventsLocal) window.loadEventsLocal();
@@ -2115,6 +2118,9 @@
                     if (!user) {
                         updateSyncBadge(false);
                         return;
+                    }
+                    if (navigator.onLine) {
+                        updateSyncBadge(true);
                     }
                     onSnapshot(eventsCollectionRef, async (snapshot) => {
                         if (snapshot.empty) {
@@ -2131,9 +2137,13 @@
                             updateCategoriesList();
                             render();
                         }
-                        updateSyncBadge(true);
+                        if (navigator.onLine) {
+                            updateSyncBadge(true);
+                        }
                     }, () => {
-                        updateSyncBadge(false);
+                        if (!navigator.onLine) {
+                            updateSyncBadge(false);
+                        }
                         if (window.loadEventsLocal) window.loadEventsLocal();
                     });
 
