@@ -738,23 +738,30 @@
             </svg>
         `);
         const activeIconUrl = appIconPng || appIconSvg;
-        document.getElementById('apple-icon-placeholder').setAttribute('href', activeIconUrl);
+        const appleIconEl = document.getElementById('apple-icon-placeholder');
+        if (appleIconEl && activeIconUrl) {
+            appleIconEl.setAttribute('href', activeIconUrl);
+        }
 
-        // Manifest PWA Dinâmico com ícones PNG compatíveis com Android/Chrome
-        const currentDirPath = (() => {
-            const p = window.location.pathname || '/';
-            if (p.endsWith('/')) return p;
-            const lastSlash = p.lastIndexOf('/');
-            return lastSlash >= 0 ? p.slice(0, lastSlash + 1) : './';
+        // Manifest PWA Dinâmico com start_url apontando para a página atual
+        const currentPageUrl = (() => {
+            try {
+                if (window.location.protocol === 'blob:') return './';
+                const cleanUrl = new URL(window.location.href);
+                cleanUrl.hash = '';
+                return cleanUrl.pathname + cleanUrl.search;
+            } catch (e) {
+                return './';
+            }
         })();
 
         const dynamicManifest = {
             name: "Agenda PASCOM",
             short_name: "Agenda PASCOM",
             description: "Agenda de eventos litúrgicos e pastorais",
-            id: currentDirPath,
-            start_url: currentDirPath,
-            scope: currentDirPath,
+            id: currentPageUrl,
+            start_url: currentPageUrl,
+            scope: "./",
             display: "standalone",
             orientation: "portrait-primary",
             background_color: "#1B365D",
@@ -769,17 +776,27 @@
                     { src: appIconSvg, sizes: "512x512", type: "image/svg+xml" }
                 ]
         };
-        const blobManifest = new Blob([JSON.stringify(dynamicManifest)], { type: 'application/json' });
-        document.getElementById('manifest-placeholder').setAttribute('href', URL.createObjectURL(blobManifest));
 
-        // Registro de Service Worker para critérios PWA de instalação
-        if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+        try {
+            const blobManifest = new Blob([JSON.stringify(dynamicManifest)], { type: 'application/json' });
+            const manifestEl = document.getElementById('manifest-placeholder');
+            if (manifestEl) {
+                manifestEl.setAttribute('href', URL.createObjectURL(blobManifest));
+            }
+        } catch (e) {}
+
+        // Registro de Service Worker em origem HTTP/HTTPS estável (evita erro de escopo em blob)
+        if (
+            'serviceWorker' in navigator &&
+            (window.location.protocol === 'https:' || window.location.hostname === 'localhost') &&
+            window.self === window.top
+        ) {
             const swCode = `
-                const CACHE_NAME = 'agenda-pascom-v1';
+                const CACHE_NAME = 'agenda-pascom-v2';
                 self.addEventListener('install', (event) => {
                     self.skipWaiting();
                     event.waitUntil(
-                        caches.open(CACHE_NAME).then((cache) => cache.addAll(['./']).catch(() => {}))
+                        caches.open(CACHE_NAME).then((cache) => cache.addAll([self.registration.scope]).catch(() => {}))
                     );
                 });
                 self.addEventListener('activate', (event) => {
@@ -792,8 +809,11 @@
                     );
                 });
             `;
-            const blobSW = new Blob([swCode], { type: 'application/javascript' });
-            navigator.serviceWorker.register(URL.createObjectURL(blobSW), { scope: './' }).catch(() => {});
+            try {
+                const blobSW = new Blob([swCode], { type: 'application/javascript' });
+                const swUrl = URL.createObjectURL(blobSW);
+                navigator.serviceWorker.register(swUrl).catch(() => {});
+            } catch (e) {}
         }
 
         window.addEventListener('beforeinstallprompt', (e) => {
@@ -811,24 +831,34 @@
             showToastNotification("Agenda PASCOM instalada na tela inicial!");
         });
 
-        function openInstallHelpModal() {
-            if (deferredInstallPrompt) {
-                deferredInstallPrompt.prompt();
-                deferredInstallPrompt.userChoice.then((choiceResult) => {
-                    if (choiceResult && choiceResult.outcome === 'accepted') {
-                        showToastNotification("Instalação iniciada!");
-                    }
-                    deferredInstallPrompt = null;
-                }).catch(() => {});
-                return;
-            }
+        function showInstallInstructionsModal() {
             const warningBox = document.getElementById('iframeWarningBox');
-            if (window.self !== window.top) {
-                warningBox.classList.remove('hidden');
-            } else {
-                warningBox.classList.add('hidden');
+            if (warningBox) {
+                if (window.self !== window.top) {
+                    warningBox.classList.remove('hidden');
+                } else {
+                    warningBox.classList.add('hidden');
+                }
             }
             document.getElementById('installHelpModal').classList.remove('hidden');
+        }
+
+        async function openInstallHelpModal() {
+            if (deferredInstallPrompt && typeof deferredInstallPrompt.prompt === 'function') {
+                const promptEvent = deferredInstallPrompt;
+                deferredInstallPrompt = null;
+                try {
+                    await promptEvent.prompt();
+                    const choiceResult = await promptEvent.userChoice;
+                    if (choiceResult && choiceResult.outcome === 'accepted') {
+                        showToastNotification("Instalação iniciada!");
+                        return;
+                    }
+                } catch (err) {
+                    // Se o navegador recusar ou falhar o prompt nativo, abre o guia de instalação manual
+                }
+            }
+            showInstallInstructionsModal();
         }
 
         function closeInstallHelpModal() {
