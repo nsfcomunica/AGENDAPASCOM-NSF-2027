@@ -1887,21 +1887,15 @@
             if (resps.length === 0) {
                 listBox.innerHTML = '<p class="text-slate-400 italic">Nenhum responsável vinculado a este evento.</p>';
             } else {
-                listBox.innerHTML = resps.map(r => {
-                    const cleanPhone = (r.phone || '').replace(/\D/g, '');
-                    const waBtn = cleanPhone
-                        ? `<button type="button" onclick="sendWhatsAppToResp('${escapeHtml(r.name)}', '${cleanPhone}')" class="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[11px] font-semibold flex items-center gap-1"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button>`
-                        : `<span class="text-[10px] text-slate-400">Sem telefone</span>`;
-                    return `
-                        <div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded border border-slate-200">
-                            <div>
-                                <p class="font-bold text-slate-800">${escapeHtml(r.name)}</p>
-                                <p class="text-[11px] text-slate-500">${escapeHtml(r.phone || '')}</p>
-                            </div>
-                            ${waBtn}
+                listBox.innerHTML = resps.map(r => `
+                    <div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded border border-slate-200">
+                        <div>
+                            <p class="font-bold text-slate-800">${escapeHtml(r.name)}</p>
+                            ${r.phone ? `<p class="text-[11px] text-slate-500">${escapeHtml(r.phone)}</p>` : ''}
                         </div>
-                    `;
-                }).join('');
+                        <span class="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">Aviso na tela</span>
+                    </div>
+                `).join('');
             }
 
             document.getElementById('notificationModal').classList.remove('hidden');
@@ -1910,15 +1904,6 @@
         function closeNotificationModal() {
             document.getElementById('notificationModal').classList.add('hidden');
             currentNotificationEventId = null;
-        }
-
-        function sendWhatsAppToResp(name, cleanPhone) {
-            const ev = events.find(e => String(e.id) === String(currentNotificationEventId));
-            if (!ev) return;
-            const timeInfo = ev.time ? ` às *${ev.time}*` : '';
-            const taskInfo = ev.task ? `\n📋 *Tarefa:* ${ev.task}` : '';
-            const message = `Paz e Bem, ${name}!\n\nLembrete da Agenda PASCOM:\n📌 *Evento:* ${ev.title}\n📅 *Data:* ${formatDateBR(ev.date)}${timeInfo}\n📍 *Local:* ${ev.location || 'Arquidiocese de Vitória'}${taskInfo}\n🏷️ *Categoria:* ${ev.category}`;
-            window.open(`https://api.whatsapp.com/send?phone=55${cleanPhone}&text=${encodeURIComponent(message)}`, '_blank');
         }
 
         function scheduleDeviceReminder() {
@@ -2080,7 +2065,10 @@
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'pascom-agenda-2027';
         const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
 
-        function updateSyncBadge(isOnline) {
+        let cloudConnected = false;
+
+        function refreshConnectionStatus() {
+            const isOnline = Boolean(navigator.onLine) && cloudConnected;
             const badge = document.getElementById('syncBadge');
             if (!badge) return;
             if (isOnline) {
@@ -2090,6 +2078,17 @@
                 badge.className = "text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 flex items-center gap-1";
                 badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-400"></i> Modo Local`;
             }
+        }
+
+        window.addEventListener('online', refreshConnectionStatus);
+        window.addEventListener('offline', () => {
+            cloudConnected = false;
+            refreshConnectionStatus();
+        });
+
+        function updateSyncBadge(isCloudActive) {
+            cloudConnected = Boolean(isCloudActive);
+            refreshConnectionStatus();
         }
 
         if (firebaseConfig) {
@@ -2113,7 +2112,10 @@
                 }
 
                 onAuthStateChanged(auth, (user) => {
-                    if (!user) return;
+                    if (!user) {
+                        updateSyncBadge(false);
+                        return;
+                    }
                     onSnapshot(eventsCollectionRef, async (snapshot) => {
                         if (snapshot.empty) {
                             const batch = writeBatch(db);
