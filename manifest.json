@@ -1,0 +1,25 @@
+{
+  "name": "Agenda PASCOM",
+  "short_name": "Agenda PASCOM",
+  "description": "Gestão de eventos litúrgicos, escalas e atividades pastorais da PASCOM",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#1B365D",
+  "theme_color": "#1B365D",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2913/2913462.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2913/2913462.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

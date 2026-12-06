@@ -14,10 +14,10 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Agenda PASCOM">
 
-    <!-- Ícones e Manifesto PWA (preenchidos dinamicamente com PNG de alta definição) -->
+    <!-- Ícones e Manifesto PWA real -->
     <link rel="icon" id="favicon-link" type="image/png">
     <link rel="apple-touch-icon" id="apple-touch-icon-link">
-    <link rel="manifest" id="manifest-placeholder">
+    <link rel="manifest" href="./manifest.json">
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -53,7 +53,6 @@
             -webkit-tap-highlight-color: transparent;
             padding-bottom: env(safe-area-inset-bottom);
         }
-        /* Suaviza rolagem horizontal em tabelas no celular */
         .table-scroll-container {
             -webkit-overflow-scrolling: touch;
         }
@@ -66,7 +65,7 @@
 </head>
 <body class="bg-catholic-lightBg min-h-screen flex flex-col text-slate-800">
 
-    <!-- BANNER DE INSTALAÇÃO RÁPIDA NO CELULAR (aparece automaticamente quando instalável) -->
+    <!-- BANNER DE INSTALAÇÃO RÁPIDA NO CELULAR -->
     <div id="mobileInstallBanner" class="hidden bg-emerald-800 text-white px-4 py-2.5 text-xs flex items-center justify-between gap-3 border-b border-emerald-600">
         <div class="flex items-center gap-2.5">
             <div class="w-8 h-8 rounded-lg bg-catholic-gold text-catholic-navy flex items-center justify-center font-bold shrink-0">
@@ -102,7 +101,6 @@
                                 <i class="fa-solid fa-wifi text-emerald-400"></i> On line
                             </span>
                         </h1>
-                        <p class="text-[11px] sm:text-xs text-slate-300">Pastoral da Comunicação • Escalas, Eventos & Lembretes</p>
                     </div>
                 </div>
             </div>
@@ -140,6 +138,9 @@
                         <button type="button" onclick="downloadStandaloneAppHtml()" class="w-full text-left px-4 py-2.5 hover:bg-slate-100 flex items-center gap-2">
                             <i class="fa-solid fa-code text-indigo-600 w-4"></i> Baixar App (.html)
                         </button>
+                        <button type="button" onclick="downloadGitHubPwaBundle()" class="w-full text-left px-4 py-2.5 hover:bg-slate-100 flex items-center gap-2 font-semibold text-catholic-navy">
+                            <i class="fa-brands fa-github text-slate-800 w-4"></i> Baixar 3 Arquivos (GitHub)
+                        </button>
                         <hr class="my-1 border-slate-100">
                         <button type="button" onclick="askResetData()" class="w-full text-left px-4 py-2.5 hover:bg-red-50 text-red-600 flex items-center gap-2">
                             <i class="fa-solid fa-rotate-left w-4"></i> Restaurar Agenda Padrão
@@ -174,7 +175,7 @@
                 </div>
             </div>
 
-            <!-- Grade com os 7 filtros: Data, Meses, Evento, Categoria, Local, Tarefa, Responsável -->
+            <!-- Grade com os 7 filtros -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-2.5">
                 <div>
                     <label for="filterDate" class="block text-[11px] font-semibold text-slate-600 mb-1">Data</label>
@@ -239,7 +240,7 @@
         <div id="eventsContainer"></div>
     </main>
 
-    <!-- MODAL DE CRIAR / EDITAR EVENTO (SEM LIMITAÇÃO DE ANO) -->
+    <!-- MODAL DE CRIAR / EDITAR EVENTO -->
     <div id="eventModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
         <div class="bg-white rounded-xl shadow-2xl max-w-xl w-full overflow-hidden border border-slate-200 flex flex-col max-h-[92vh]">
             <div class="bg-catholic-navy px-5 py-3.5 text-white flex justify-between items-center border-b-2 border-catholic-gold shrink-0">
@@ -271,7 +272,7 @@
                     </div>
                 </div>
 
-                <!-- Recorrência (apenas para novo evento) -->
+                <!-- Recorrência -->
                 <div id="recurrenceBox" class="bg-slate-50 p-3 rounded-lg border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Repetir Evento</label>
@@ -357,7 +358,7 @@
         </div>
     </div>
 
-    <!-- MODAL DE LEMBRETE DIRETO NA TELA DO CELULAR (SEM WHATSAPP) -->
+    <!-- MODAL DE LEMBRETE DIRETO NA TELA DO CELULAR -->
     <div id="notificationModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
             <div class="bg-amber-600 px-5 py-3.5 text-white flex justify-between items-center">
@@ -438,7 +439,7 @@
         </div>
     </div>
 
-    <!-- MODAL DE EXCLUIR EVENTOS CONCLUÍDOS COM SELETOR E CONFIRMAÇÃO -->
+    <!-- MODAL DE EXCLUIR EVENTOS CONCLUÍDOS -->
     <div id="deleteCompletedModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200">
             <div class="bg-rose-700 px-5 py-3.5 text-white flex justify-between items-center">
@@ -459,7 +460,6 @@
 
                 <div id="completedSelectorList" class="max-h-60 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-lg"></div>
 
-                <!-- Etapa de confirmação explícita -->
                 <div id="deleteCompletedConfirmBox" class="hidden bg-rose-50 border border-rose-300 text-rose-900 p-3 rounded-lg space-y-2">
                     <p class="font-bold" id="deleteCompletedConfirmText">Deseja realmente excluir os eventos selecionados?</p>
                     <div class="flex justify-end gap-2">
@@ -478,7 +478,7 @@
         </div>
     </div>
 
-    <!-- MODAL DE INSTALAÇÃO NO CELULAR (ANDROID / IPHONE / PWA) -->
+    <!-- MODAL DE INSTALAÇÃO NO CELULAR -->
     <div id="installHelpModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
             <div class="bg-emerald-700 px-5 py-3.5 text-white flex justify-between items-center">
@@ -494,15 +494,6 @@
                     <button type="button" onclick="triggerNativeInstallPrompt()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg shadow">
                         Instalar Agora no Dispositivo
                     </button>
-                </div>
-
-                <div id="iframeWarningBox" class="hidden bg-amber-50 border border-amber-300 text-amber-900 p-3 rounded-lg">
-                    <strong>Você está na tela de prévia:</strong> Para instalar no celular, abra o link publicado diretamente no navegador (Chrome no Android ou Safari no iPhone).
-                </div>
-
-                <div id="previewDomainNotice" class="hidden bg-sky-50 border border-sky-300 text-sky-950 p-3 rounded-lg space-y-1.5">
-                    <p class="font-bold"><i class="fa-solid fa-circle-info mr-1"></i> Dica para links temporários de prévia:</p>
-                    <p>Se o Chrome mostrar <em>"Não é possível instalar o app"</em>, toque nos <strong>3 pontinhos (⋮)</strong> &rarr; <strong>"Adicionar à tela inicial"</strong> e escolha <strong>"Criar atalho"</strong> (em vez de "Instalar").</p>
                 </div>
 
                 <div class="space-y-1.5">
@@ -523,17 +514,14 @@
                     </ol>
                 </div>
 
-                <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                    <button type="button" onclick="downloadStandaloneAppHtml()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold rounded-lg flex items-center gap-1.5">
-                        <i class="fa-solid fa-file-arrow-down text-catholic-navy"></i> Baixar App (.html)
-                    </button>
+                <div class="pt-2 border-t border-slate-100 flex justify-end">
                     <button type="button" onclick="closeInstallHelpModal()" class="px-5 py-2 bg-catholic-navy text-white font-semibold rounded-lg">Fechar</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- MODAL DE CONFIRMAÇÃO GENÉRICA (SUBSTITUI confirm() NATIVO) -->
+    <!-- MODAL DE CONFIRMAÇÃO GENÉRICA -->
     <div id="confirmActionModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-xl shadow-2xl max-w-sm w-full overflow-hidden border border-slate-200 p-5 space-y-4">
             <div class="flex items-start gap-3">
@@ -601,6 +589,7 @@
                 const auth = getAuth(app);
                 const db = getFirestore(app);
                 const eventsCollectionRef = collection(db, 'artifacts', appId, 'public', 'data', 'events_pascom');
+                const legacyCollectionRef = collection(db, 'artifacts', appId, 'public', 'data', 'events_2027');
 
                 const initAuth = async () => {
                     if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
@@ -617,10 +606,26 @@
 
                         onSnapshot(eventsCollectionRef, async (snapshot) => {
                             if (snapshot.empty) {
-                                const localList = window.getLocalEventsList ? window.getLocalEventsList() : [];
-                                if (localList.length > 0) {
+                                let migratedEvents = [];
+                                try {
+                                    const legacySnap = await getDocs(legacyCollectionRef);
+                                    if (!legacySnap.empty) {
+                                        migratedEvents = legacySnap.docs.map(d => ({
+                                            id: d.id.startsWith('ev_') ? (Number(d.id.replace('ev_', '')) || d.id) : d.id,
+                                            completed: false,
+                                            ...d.data()
+                                        }));
+                                    }
+                                } catch (e) {}
+
+                                const listToUpload = migratedEvents.length > 0
+                                    ? migratedEvents
+                                    : (window.getLocalEventsList ? window.getLocalEventsList() : []);
+
+                                if (listToUpload.length > 0) {
+                                    if (window.applyCloudEvents) window.applyCloudEvents(listToUpload);
                                     const batch = writeBatch(db);
-                                    localList.forEach(ev => {
+                                    listToUpload.forEach(ev => {
                                         batch.set(doc(eventsCollectionRef, `ev_${ev.id}`), ev);
                                     });
                                     await batch.commit().catch(() => {});
@@ -628,6 +633,7 @@
                             } else {
                                 const cloudEvents = snapshot.docs.map(d => ({
                                     id: d.id.startsWith('ev_') ? (Number(d.id.replace('ev_', '')) || d.id) : d.id,
+                                    completed: false,
                                     ...d.data()
                                 }));
                                 if (window.applyCloudEvents) {
@@ -677,7 +683,6 @@
 
     <!-- LÓGICA PRINCIPAL DO APLICATIVO & PWA -->
     <script>
-        // 1. GERAÇÃO DE ÍCONE PNG REAL PARA INSTALAÇÃO PWA (ANDROID & iOS)
         function generateAppIconPng(size) {
             try {
                 const canvas = document.createElement('canvas');
@@ -685,7 +690,6 @@
                 canvas.height = size;
                 const ctx = canvas.getContext('2d');
 
-                // Fundo Azul Marinho Católico com cantos arredondados
                 const radius = size * 0.2;
                 ctx.fillStyle = '#1B365D';
                 ctx.beginPath();
@@ -701,25 +705,21 @@
                 ctx.closePath();
                 ctx.fill();
 
-                // Borda interna dourada
                 ctx.strokeStyle = '#D4AF37';
                 ctx.lineWidth = Math.max(4, size * 0.035);
                 ctx.stroke();
 
-                // Círculo central dourado
                 ctx.fillStyle = '#D4AF37';
                 ctx.beginPath();
                 ctx.arc(size / 2, size * 0.43, size * 0.22, 0, Math.PI * 2);
                 ctx.fill();
 
-                // Cruz estilizada dentro do círculo
                 ctx.fillStyle = '#1B365D';
                 const cw = size * 0.045;
                 const ch = size * 0.24;
                 ctx.fillRect(size / 2 - cw / 2, size * 0.43 - ch / 2, cw, ch);
                 ctx.fillRect(size / 2 - ch * 0.36, size * 0.43 - cw * 1.3, ch * 0.72, cw);
 
-                // Sigla PASCOM na base
                 ctx.fillStyle = '#FFFFFF';
                 ctx.font = `bold ${Math.round(size * 0.13)}px Inter, sans-serif`;
                 ctx.textAlign = 'center';
@@ -733,7 +733,6 @@
         }
 
         const icon192 = generateAppIconPng(192);
-        const icon512 = generateAppIconPng(512);
 
         if (icon192) {
             const fav = document.getElementById('favicon-link');
@@ -742,56 +741,110 @@
             if (appleIcon) appleIcon.href = icon192;
         }
 
-        // 2. CONFIGURAÇÃO DO MANIFEST PWA SEM ERROS DE ESCOPO
-        (function setupPwaManifestAndWorker() {
-            const isHttp = window.location.protocol === 'http:' || window.location.protocol === 'https:';
-            const manifestLink = document.getElementById('manifest-placeholder');
+        // Registra o Service Worker real (sw.js) na mesma pasta do repositório
+        if ('serviceWorker' in navigator && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            });
+        }
 
-            if (isHttp && icon192 && icon512 && manifestLink) {
-                const startUrl = window.location.href.split('#')[0];
-                const scopeUrl = new URL('./', startUrl).toString();
-                const manifestObj = {
-                    name: "Agenda PASCOM",
-                    short_name: "Agenda PASCOM",
-                    description: "Agenda de eventos litúrgicos, escalas e lembretes da PASCOM",
-                    id: startUrl,
-                    start_url: startUrl,
-                    scope: scopeUrl,
-                    display: "standalone",
-                    orientation: "portrait-primary",
-                    background_color: "#1B365D",
-                    theme_color: "#1B365D",
-                    icons: [
-                        { src: icon192, sizes: "192x192", type: "image/png", purpose: "any" },
-                        { src: icon512, sizes: "512x512", type: "image/png", purpose: "any maskable" }
-                    ]
-                };
-                manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
-            } else if (manifestLink) {
-                manifestLink.remove();
+        const STORAGE_EVENTS_KEY = 'agenda_pascom_events_v1';
+        const STORAGE_PARTICIPANTS_KEY = 'agenda_pascom_participants_v1';
+
+        let viewMode = 'table';
+        let availableCategories = ["Liturgia", "Arquidiocese", "Catequese", "ECC / Família", "RCC", "CNBB", "PASCOM"];
+        let currentNotificationEventId = null;
+        let pendingImportedEvents = [];
+
+        const initialEvents = [
+            { id: 1, date: "2027-01-01", time: "08:00", title: "Confraternização Universal (Feriado Nacional) / Santa Maria, Mãe de Deus", category: "Liturgia", location: "Nacional / Arquidiocese", task: "Fotos e redes sociais", respName: "Equipe Litúrgica Arquidiocesana", description: "Feriado Nacional. Dia Mundial da Paz e Missa de Abertura do Ano Litúrgico." },
+            { id: 2, date: "2027-01-24", time: "19:00", title: "Dia Mundial da Comunicação / Domingo da Palavra", category: "PASCOM", location: "Todas as Paróquias", task: "Cobertura e arte gráfica", respName: "Coordenação PASCOM Arquidiocesana", description: "Divulgação dos subsídios de comunicação e incentivo à Pastoral de Comunicação." },
+            { id: 3, date: "2027-01-30", time: "09:00", title: "Reunião de Alinhamento da PASCOM, Catequese e ECC", category: "Arquidiocese", location: "Auditório Arquidiocesano - Vitória", task: "Registro e pauta", respName: "Coordenação Arquidiocesana", description: "Planejamento integrado das diretrizes de comunicação para 2027." },
+            { id: 4, date: "2027-02-08", time: "08:00", title: "Carnaval (Ponto Facultativo / Retiros)", category: "RCC", location: "Grande Vitória", task: "Cobertura de retiros", respName: "Conselho Diocesano da RCC / Movimentos", description: "Retiros de Carnaval e eventos da Renovação Carismática na Arquidiocese." },
+            { id: 5, date: "2027-02-09", time: "08:00", title: "Carnaval (Ponto Facultativo)", category: "Arquidiocese", location: "Grande Vitória", task: "Avisos paroquiais", respName: "Arquidiocese de Vitória", description: "Ponto Facultativo em Vitória, Vila Velha e Serra." },
+            { id: 6, date: "2027-02-10", time: "19:30", title: "Quarta-feira de Cinzas (Abertura da Quaresma e CF 2027)", category: "CNBB", location: "Todas as Comunidades", task: "Transmissão e cobertura", respName: "Clero / Equipes da Campanha da Fraternidade", description: "Lançamento da Campanha da Fraternidade 2027 nas mídias e paróquias." },
+            { id: 7, date: "2027-02-27", time: "08:00", title: "Retiro Espiritual dos Agentes da PASCOM e Catequistas", category: "PASCOM", location: "Santuário Anchieta / Casas de Oração", task: "Fotos e espiritualidade", respName: "Assessoria Espiritual da PASCOM", description: "Dia de oração e espiritualidade dos comunicadores." },
+            { id: 8, date: "2027-03-21", time: "08:00", title: "Domingo de Ramos e da Paixão do Senhor", category: "Liturgia", location: "Todas as Paróquias", task: "Cobertura de procissões", respName: "Vicariatos / Clero Arquidiocesano", description: "Coleta da Solidariedade e cobertura de imprensa das procissões." },
+            { id: 9, date: "2027-03-25", time: "09:00", title: "Missa do Chrismal (Santos Óleos)", category: "Arquidiocese", location: "Catedral Metropolitana de Vitória", task: "Transmissão ao vivo e fotos", respName: "Arcebispo, Clero e PASCOM", description: "Transmissão ao vivo e cobertura fotográfica oficial." },
+            { id: 10, date: "2027-03-26", time: "15:00", title: "Sexta-feira Santa da Paixão (Feriado Nacional)", category: "Liturgia", location: "Todas as Paróquias", task: "Cobertura litúrgica", respName: "Pastorais Litúrgicas e PASCOM", description: "Feriado Nacional. Celebrações da Paixão do Senhor e Procissão do Senhor Morto." },
+            { id: 11, date: "2027-03-28", time: "08:00", title: "Domingo da Ressurreição do Senhor (Páscoa)", category: "Liturgia", location: "Todas as Paróquias", task: "Fotos e redes sociais", respName: "Pastorais Litúrgicas e PASCOM", description: "Celebrações de Páscoa nas comunidades." },
+            { id: 12, date: "2027-04-03", time: "18:00", title: "Festa da Penha 2027 (Romaria dos Homens e Famílias)", category: "Arquidiocese", location: "Convento da Penha - Vila Velha", task: "Cobertura especial e transmissão", respName: "Comissão Arquidiocesana de Eventos & PASCOM", description: "3ª Maior Festa Mariana do Brasil. Cobertura completa de imprensa e transmissões." },
+            { id: 13, date: "2027-04-05", time: "09:00", title: "Dia de Nossa Senhora da Penha (Feriado Estadual - ES)", category: "Arquidiocese", location: "Estado do Espírito Santo", task: "Cobertura estadual", respName: "Governo do Estado / Arquidiocese de Vitória", description: "Feriado Estadual em todo o Espírito Santo em honra à Padroeira do Estado." },
+            { id: 14, date: "2027-04-21", time: "08:00", title: "Tiradentes (Feriado Nacional)", category: "CNBB", location: "Nacional", task: "Registro institucional", respName: "Governo Federal", description: "Feriado Nacional em memória de Tiradentes." },
+            { id: 15, date: "2027-05-01", time: "08:00", title: "Dia Mundial do Trabalho (Feriado Nacional) / São José Operário", category: "Liturgia", location: "Nacional", task: "Cobertura das missas", respName: "Pastoral do Trabalho", description: "Feriado Nacional. Missas com bênção dos trabalhadores." },
+            { id: 16, date: "2027-05-16", time: "09:00", title: "58º Dia Mundial das Comunicações Sociais (Pentecostes)", category: "PASCOM", location: "Catedral e Paróquias", task: "Envio dos agentes e arte", respName: "Equipe Geral da PASCOM Vitória", description: "Mensagem do Papa para as comunicações e envio dos agentes da PASCOM." },
+            { id: 17, date: "2027-05-23", time: "08:00", title: "Colonização do Solo Espiritosantense (Feriado Municipal em Vila Velha)", category: "Arquidiocese", location: "Vila Velha", task: "Cobertura local", respName: "Prefeitura de Vila Velha", description: "Feriado Municipal em Vila Velha." },
+            { id: 18, date: "2027-05-27", time: "08:00", title: "Corpus Christi (Feriado Municipal em Vitória, Vila Velha e Serra)", category: "Liturgia", location: "Grande Vitória", task: "Fotos dos tapetes e procissão", respName: "Comissões Paroquiais e PASCOM", description: "Feriado Municipal na Grande Vitória. Confecção dos tradicionais tapetes de Corpus Christi." },
+            { id: 19, date: "2027-06-29", time: "18:00", title: "Dia de São Pedro (Feriado Municipal na Serra e em Praia do Canto - Vitória)", category: "Liturgia", location: "Serra / Vitória", task: "Cobertura da festa do padroeiro", respName: "Paróquia São Pedro / Prefeitura da Serra", description: "Feriado Municipal na Serra e dia do Padroeiro da Praia do Canto em Vitória." },
+            { id: 20, date: "2027-08-22", time: "08:30", title: "Dia do Comunicador Paroquial & Encontro da PASCOM", category: "PASCOM", location: "Centro Pastoral Arquidiocesano", task: "Oficina e cobertura", respName: "Coordenação Arquidiocesana da PASCOM", description: "Encontro de capacitação e produção audiovisual para comunicadores." },
+            { id: 21, date: "2027-09-07", time: "08:00", title: "Independência do Brasil (Feriado Nacional)", category: "CNBB", location: "Nacional", task: "Cobertura Grito dos Excluídos", respName: "Governo Federal / CNBB", description: "Feriado Nacional. Grito dos Excluídos promovido pelas pastorais sociais." },
+            { id: 22, date: "2027-09-08", time: "09:00", title: "Aniversário de Vitória e Festa de N. Sra. da Vitória (Feriado Municipal em Vitória)", category: "Arquidiocese", location: "Vitória (Catedral Metropolitana)", task: "Transmissão e cobertura", respName: "Prefeitura de Vitória / Catedral", description: "Feriado Municipal em Vitória. Festa da Padroeira da cidade e da Arquidiocese." },
+            { id: 23, date: "2027-10-12", time: "08:00", title: "Nossa Senhora Aparecida (Feriado Nacional - Padroeira do Brasil)", category: "Liturgia", location: "Nacional / Todas as Paróquias", task: "Cobertura especial", respName: "Toda a Arquidiocese", description: "Feriado Nacional em honra à Padroeira do Brasil." },
+            { id: 24, date: "2027-10-28", time: "08:00", title: "Dia do Servidor Público (Ponto Facultativo)", category: "Arquidiocese", location: "Grande Vitória", task: "Aviso informativo", respName: "Prefeituras / Governo ES", description: "Ponto facultativo nas repartições públicas." },
+            { id: 25, date: "2027-11-02", time: "08:00", title: "Dia de Finados (Feriado Nacional)", category: "Liturgia", location: "Nacional / Cemitérios e Paróquias", task: "Cobertura das celebrações", respName: "Pastoral da Consolação e Esperança", description: "Feriado Nacional. Missas pelos fiéis defuntos." },
+            { id: 26, date: "2027-11-15", time: "08:00", title: "Proclamação da República (Feriado Nacional)", category: "CNBB", location: "Nacional", task: "Registro institucional", respName: "Governo Federal", description: "Feriado Nacional." },
+            { id: 27, date: "2027-11-20", time: "08:30", title: "Dia Nacional de Zumbi e da Consciência Negra (Feriado Nacional) / Assembleia PASCOM", category: "PASCOM", location: "Nacional / Vitória", task: "Relatoria e fotos", respName: "Coordenação da PASCOM & Pastorais Sociais", description: "Feriado Nacional. Avaliação do ano e planejamento das ações de comunicação." },
+            { id: 28, date: "2027-12-08", time: "19:00", title: "Imaculada Conceição / Dia de N. Sra. da Conceição (Feriado Municipal na Serra)", category: "Liturgia", location: "Serra / Vitória", task: "Cobertura da solenidade", respName: "Prefeitura da Serra / Paróquias", description: "Feriado Municipal no município da Serra e Solenidade da Imaculada Conceição." },
+            { id: 29, date: "2027-12-25", time: "19:00", title: "Natal do Senhor (Feriado Nacional)", category: "Liturgia", location: "Nacional / Todas as Paróquias", task: "Cobertura das missas de Natal", respName: "Toda a Arquidiocese", description: "Feriado Nacional. Celebrações do Nascimento de Jesus Cristo." },
+            { id: 30, date: "2027-12-26", time: "09:00", title: "Dia de São Benedito (Feriado Municipal na Serra)", category: "Arquidiocese", location: "Serra (Sede)", task: "Cobertura da festa e puxadão", respName: "Prefeitura da Serra / Festa de São Benedito", description: "Feriado Municipal no município da Serra em celebração ao Puxadão de São Benedito." }
+        ];
+
+        const defaultParticipants = [
+            { id: 'p_1', name: 'Equipe PASCOM', role: 'Cobertura Geral', phone: '' },
+            { id: 'p_2', name: 'Equipe de Fotografia', role: 'Registro Fotográfico', phone: '' },
+            { id: 'p_3', name: 'Equipe de Transmissão', role: 'Áudio e Vídeo', phone: '' }
+        ];
+
+        let events = [];
+        let participants = [];
+
+        window.getLocalEventsList = function() {
+            return [...events];
+        };
+
+        window.applyCloudEvents = function(cloudList) {
+            if (!Array.isArray(cloudList)) return;
+            events = cloudList.map(ev => ({
+                completed: false,
+                ...ev
+            }));
+            saveEventsLocalOnly();
+            syncCategoriesFromEvents();
+            render();
+        };
+
+        function loadInitialState() {
+            try {
+                const savedEv = localStorage.getItem(STORAGE_EVENTS_KEY);
+                if (savedEv) {
+                    const parsed = JSON.parse(savedEv);
+                    events = Array.isArray(parsed) && parsed.length > 0 ? parsed : [...initialEvents];
+                } else {
+                    const legacyEv = localStorage.getItem('pastoral_events_2027');
+                    if (legacyEv) {
+                        const parsedLegacy = JSON.parse(legacyEv);
+                        events = Array.isArray(parsedLegacy) && parsedLegacy.length > 0
+                            ? parsedLegacy.map(ev => ({ completed: false, ...ev }))
+                            : [...initialEvents];
+                    } else {
+                        events = [...initialEvents];
+                    }
+                }
+            } catch (e) {
+                events = [...initialEvents];
             }
 
-            // Registra Service Worker somente em origem real compatível (evita SecurityError em blob:/file:)
-            if ('serviceWorker' in navigator && isHttp && !window.location.hostname.includes('usercontent')) {
-                const swSource = `
-                    const CACHE = 'agenda-pascom-v2';
-                    self.addEventListener('install', (e) => self.skipWaiting());
-                    self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
-                    self.addEventListener('fetch', (e) => {
-                        if (e.request.method !== 'GET') return;
-                        e.respondWith(
-                            fetch(e.request).catch(() => caches.match(e.request))
-                        );
-                    });
-                `;
-                try {
-                    const swBlob = new Blob([swSource], { type: 'application/javascript' });
-                    navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
-                } catch (e) {}
+            try {
+                const savedPart = localStorage.getItem(STORAGE_PARTICIPANTS_KEY);
+                participants = savedPart ? JSON.parse(savedPart) : [...defaultParticipants];
+            } catch (e) {
+                participants = [...defaultParticipants];
             }
-        })();
 
-        // 3. CAPTURA DO PROMPT NATIVO DE INSTALAÇÃO (beforeinstallprompt)
+            syncCategoriesFromEvents();
+            render();
+        }
+
         let deferredInstallPrompt = null;
 
         window.addEventListener('beforeinstallprompt', (e) => {
@@ -831,19 +884,6 @@
             if (nativeBox) {
                 nativeBox.classList.toggle('hidden', !deferredInstallPrompt);
             }
-
-            const warningBox = document.getElementById('iframeWarningBox');
-            if (warningBox) {
-                warningBox.classList.toggle('hidden', window.self === window.top);
-            }
-
-            const domainNotice = document.getElementById('previewDomainNotice');
-            if (domainNotice) {
-                const host = window.location.hostname || '';
-                const isPreview = host.includes('googleusercontent') || host.includes('webcontainer') || host.includes('scf.usercontent') || window.location.protocol === 'blob:';
-                domainNotice.classList.toggle('hidden', !isPreview);
-            }
-
             document.getElementById('installHelpModal').classList.remove('hidden');
         }
 
@@ -854,72 +894,101 @@
         window.downloadStandaloneAppHtml = function() {
             try {
                 const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-                const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8;' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = 'Agenda_PASCOM.html';
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                setTimeout(() => URL.revokeObjectURL(url), 1000);
-                showToastNotification("Arquivo Agenda_PASCOM.html baixado!");
+                downloadFile(fullHtml, 'index.html', 'text/html;charset=utf-8;');
+                showToastNotification("Arquivo index.html baixado!");
             } catch (e) {
                 showToastNotification("Não foi possível baixar o arquivo.");
             }
         };
 
-        // 4. ESTADO DA AGENDA, EQUIPE E PERSISTÊNCIA
-        const STORAGE_EVENTS_KEY = 'agenda_pascom_events_v2';
-        const STORAGE_PARTICIPANTS_KEY = 'agenda_pascom_participants_v2';
-
-        let events = [];
-        let participants = [];
-        let viewMode = window.innerWidth < 768 ? 'cards' : 'table';
-        let availableCategories = ["Liturgia", "PASCOM", "Arquidiocese", "Catequese", "ECC / Família", "RCC", "CNBB", "Festa Paroquial"];
-        let pendingImportedEvents = [];
-        let currentNotificationEventId = null;
-
-        const defaultParticipants = [
-            { id: 'p1', name: 'Coordenação PASCOM', role: 'Geral', phone: '' },
-            { id: 'p2', name: 'Equipe de Fotografia', role: 'Fotografia', phone: '' },
-            { id: 'p3', name: 'Equipe de Transmissão', role: 'Live / Som', phone: '' },
-            { id: 'p4', name: 'Equipe de Arte e Redes', role: 'Design / Social Media', phone: '' }
-        ];
-
-        const initialEvents = [
-            { id: 101, date: "2027-01-24", time: "09:00", title: "Domingo da Palavra de Deus", category: "Liturgia", location: "Igreja Matriz", task: "Cobertura Fotográfica e Redes", respName: "Equipe de Fotografia", description: "Celebração com entronização solene da Bíblia.", completed: false },
-            { id: 102, date: "2027-02-10", time: "19:30", title: "Quarta-feira de Cinzas e Abertura da CF", category: "CNBB", location: "Matriz e Comunidades", task: "Transmissão ao Vivo e Arte", respName: "Equipe de Transmissão, Equipe de Arte e Redes", description: "Início da Quaresma e abertura da Campanha da Fraternidade.", completed: false },
-            { id: 103, date: "2027-03-28", time: "08:00", title: "Domingo de Páscoa da Ressurreição", category: "Liturgia", location: "Igreja Matriz", task: "Cobertura Completa", respName: "Coordenação PASCOM", description: "Celebração solene da Páscoa do Senhor.", completed: false },
-            { id: 104, date: "2027-05-16", time: "10:00", title: "Dia Mundial das Comunicações Sociais", category: "PASCOM", location: "Salão Paroquial", task: "Encontro e Envio dos Agentes", respName: "Coordenação PASCOM", description: "Missa de envio e confraternização dos agentes da PASCOM.", completed: false }
-        ];
-
-        function loadInitialState() {
+        window.downloadGitHubPwaBundle = function() {
             try {
-                const savedEvents = localStorage.getItem(STORAGE_EVENTS_KEY);
-                events = savedEvents ? JSON.parse(savedEvents) : [...initialEvents];
-            } catch (e) {
-                events = [...initialEvents];
-            }
+                toggleExportMenu();
 
-            try {
-                const savedParts = localStorage.getItem(STORAGE_PARTICIPANTS_KEY);
-                participants = savedParts ? JSON.parse(savedParts) : [...defaultParticipants];
-            } catch (e) {
-                participants = [...defaultParticipants];
-            }
+                const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 
-            syncCategoriesFromEvents();
-            setViewMode(viewMode);
+                const manifestObj = {
+                    "name": "Agenda PASCOM",
+                    "short_name": "Agenda PASCOM",
+                    "description": "Gestão de eventos litúrgicos, escalas e atividades pastorais da PASCOM",
+                    "start_url": "./index.html",
+                    "scope": "./",
+                    "display": "standalone",
+                    "orientation": "portrait-primary",
+                    "background_color": "#1B365D",
+                    "theme_color": "#1B365D",
+                    "icons": [
+                        {
+                            "src": "https://cdn-icons-png.flaticon.com/512/2913/2913462.png",
+                            "sizes": "192x192",
+                            "type": "image/png",
+                            "purpose": "any"
+                        },
+                        {
+                            "src": "https://cdn-icons-png.flaticon.com/512/2913/2913462.png",
+                            "sizes": "512x512",
+                            "type": "image/png",
+                            "purpose": "any maskable"
+                        }
+                    ]
+                };
+
+                const swContent = `const CACHE_NAME = 'agenda-pascom-pwa-v1';
+const ASSETS_TO_CACHE = [
+  './',
+  './index.html',
+  './manifest.json'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(ASSETS_TO_CACHE))
+      .then(() => self.skipWaiting())
+      .catch(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(
+        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+      ))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+
+  event.respondWith(
+    fetch(event.request)
+      .then((response) => {
+        if (response && response.status === 200 && response.type === 'basic') {
+          const responseClone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(event.request, responseClone);
+          }).catch(() => {});
         }
+        return response;
+      })
+      .catch(() => caches.match(event.request))
+  );
+});
+`;
 
-        window.getLocalEventsList = () => events;
-        window.applyCloudEvents = (cloudList) => {
-            if (Array.isArray(cloudList) && cloudList.length > 0) {
-                events = cloudList;
-                saveEventsLocalOnly();
-                syncCategoriesFromEvents();
-                render();
+                downloadFile(htmlContent, 'index.html', 'text/html;charset=utf-8;');
+                setTimeout(() => {
+                    downloadFile(JSON.stringify(manifestObj, null, 2), 'manifest.json', 'application/manifest+json;charset=utf-8;');
+                }, 250);
+                setTimeout(() => {
+                    downloadFile(swContent, 'sw.js', 'application/javascript;charset=utf-8;');
+                }, 500);
+
+                showToastNotification("Baixando index.html, manifest.json e sw.js...");
+            } catch (e) {
+                showToastNotification("Erro ao gerar os arquivos para download.");
             }
         };
 
@@ -951,7 +1020,6 @@
             filterSelect.value = availableCategories.includes(prev) ? prev : 'all';
         }
 
-        // 5. FILTROS E RENDERIZAÇÃO
         function clearFilters() {
             document.getElementById('filterDate').value = '';
             document.getElementById('filterMonth').value = 'all';
@@ -1147,7 +1215,6 @@
             render();
         }
 
-        // 6. CRUD DE EVENTOS & RECORRÊNCIA
         function openModal(id = null) {
             const modal = document.getElementById('eventModal');
             const titleEl = document.getElementById('modalTitle');
@@ -1323,7 +1390,6 @@
             });
         }
 
-        // 7. GERENCIAMENTO DE EQUIPE / PARTICIPANTES
         function openParticipantsModal() {
             renderParticipantsManagerList();
             document.getElementById('participantsModal').classList.remove('hidden');
@@ -1399,7 +1465,6 @@
             renderModalParticipantsChecklist(input.value);
         }
 
-        // 8. NOTIFICAÇÃO DIRETA NA TELA DO DISPOSITIVO (SEM WHATSAPP)
         function openNotificationModal(id) {
             const ev = events.find(e => e.id === id);
             if (!ev) return;
@@ -1449,7 +1514,6 @@
             closeNotificationModal();
         }
 
-        // 9. IMPORTAÇÃO DE PLANILHAS EXCEL / CSV / JSON
         function openImportModal() {
             pendingImportedEvents = [];
             document.getElementById('importFileInput').value = '';
@@ -1573,7 +1637,6 @@
             showToastNotification(`${pendingImportedEvents.length} evento(s) importado(s)!`);
         }
 
-        // 10. EXCLUIR EVENTOS CONCLUÍDOS COM SELETOR E CONFIRMAÇÃO
         function openDeleteCompletedModal() {
             document.getElementById('selectAllCompletedChk').checked = true;
             document.getElementById('includePastDatesChk').checked = false;
@@ -1655,7 +1718,6 @@
             showToastNotification(`${ids.length} evento(s) excluído(s)!`);
         }
 
-        // 11. EXPORTAÇÃO CSV / JSON E UTILITÁRIOS
         function toggleExportMenu() {
             document.getElementById('exportDropdown').classList.toggle('hidden');
         }
@@ -1722,7 +1784,6 @@
                 .replace(/'/g, '&#039;');
         }
 
-        // Modal de confirmação customizado (sem window.confirm)
         let pendingConfirmCallback = null;
         function openConfirmModal(title, message, onConfirm) {
             document.getElementById('confirmModalTitle').innerText = title;
