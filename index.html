@@ -1,128 +1,1756 @@
-<!-- ... existing code ... -->
-    <!-- MODAL DE INSTRUÇÕES DE INSTALAÇÃO DO APP -->
-    <div id="installHelpModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
-            <div class="bg-emerald-700 px-6 py-4 text-white flex justify-between items-center">
-                <h3 class="font-bold text-lg flex items-center gap-2"><i class="fa-solid fa-mobile-screen-button"></i> Instalar Aplicativo</h3>
-                <button onclick="closeInstallHelpModal()" class="text-emerald-100 hover:text-white text-xl">&times;</button>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+    <title>Agenda PASCOM</title>
+
+    <!-- Configurações de Aplicativo Nativo (Android & iOS) -->
+    <meta name="application-name" content="Agenda PASCOM">
+    <meta name="description" content="Gestão de eventos litúrgicos, escalas e atividades pastorais da PASCOM">
+    <meta name="theme-color" content="#1B365D">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Agenda PASCOM">
+
+    <!-- Ícones e Manifesto PWA (preenchidos dinamicamente com PNG de alta definição) -->
+    <link rel="icon" id="favicon-link" type="image/png">
+    <link rel="apple-touch-icon" id="apple-touch-icon-link">
+    <link rel="manifest" id="manifest-placeholder">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        catholic: {
+                            navy: '#1B365D',
+                            blue: '#2C4D75',
+                            gold: '#D4AF37',
+                            goldHover: '#B59226',
+                            lightBg: '#F4F7FA'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- SheetJS para importação de planilhas Excel (.xlsx, .xls, .csv) -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+
+    <!-- Ícones FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Fonte Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        /* Suaviza rolagem horizontal em tabelas no celular */
+        .table-scroll-container {
+            -webkit-overflow-scrolling: touch;
+        }
+        @media (display-mode: standalone) {
+            body {
+                padding-top: env(safe-area-inset-top);
+            }
+        }
+    </style>
+</head>
+<body class="bg-catholic-lightBg min-h-screen flex flex-col text-slate-800">
+
+    <!-- BANNER DE INSTALAÇÃO RÁPIDA NO CELULAR (aparece automaticamente quando instalável) -->
+    <div id="mobileInstallBanner" class="hidden bg-emerald-800 text-white px-4 py-2.5 text-xs flex items-center justify-between gap-3 border-b border-emerald-600">
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-catholic-gold text-catholic-navy flex items-center justify-center font-bold shrink-0">
+                <i class="fa-solid fa-bullhorn"></i>
             </div>
-            <div class="p-6 space-y-4 text-xs text-slate-700 leading-relaxed max-h-[82vh] overflow-y-auto">
-                <div id="iframeWarningBox" class="hidden bg-amber-50 border border-amber-300 text-amber-900 p-3 rounded-lg">
-                    <strong>Atenção:</strong> Você está vendo a página dentro de uma janela de prévia. Para instalar no celular, abra o link direto em uma aba do navegador (Chrome ou Safari).
+            <div>
+                <p class="font-bold leading-tight">Instale a Agenda PASCOM no celular</p>
+                <p class="text-[11px] text-emerald-100">Acesso rápido na tela inicial e funcionamento em tela cheia.</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="openInstallHelpModal()" class="px-3 py-1.5 bg-white text-emerald-900 font-bold rounded-lg shadow hover:bg-emerald-50">
+                Instalar
+            </button>
+            <button type="button" onclick="dismissInstallBanner()" aria-label="Fechar aviso" class="p-1.5 text-emerald-200 hover:text-white">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- CABEÇALHO PRINCIPAL -->
+    <header class="bg-catholic-navy text-white shadow-lg border-b-4 border-catholic-gold sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3.5 sm:py-4 flex flex-col lg:flex-row justify-between items-center gap-3">
+            <div class="flex items-center justify-between w-full lg:w-auto gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-catholic-gold flex items-center justify-center text-catholic-navy font-bold text-xl shadow-md border-2 border-white shrink-0">
+                        <i class="fa-solid fa-bullhorn"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-2xl font-bold tracking-tight flex flex-wrap items-center gap-2">
+                            <span>Agenda PASCOM</span>
+                            <span id="syncBadge" class="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center gap-1">
+                                <i class="fa-solid fa-wifi text-emerald-400"></i> On line
+                            </span>
+                        </h1>
+                        <p class="text-[11px] sm:text-xs text-slate-300">Pastoral da Comunicação • Escalas, Eventos & Lembretes</p>
+                    </div>
                 </div>
-                <div id="previewDomainNotice" class="hidden bg-sky-50 border border-sky-300 text-sky-900 p-3 rounded-lg space-y-1.5">
-                    <p class="font-bold text-sky-950"><i class="fa-solid fa-circle-info mr-1"></i> Por que o Chrome diz "Não é possível instalar o app"?</p>
-                    <p>O link temporário de prévia/visualização bloqueia o instalador nativo (WebAPK) do Android por segurança. Para criar o ícone na tela inicial do Android sem erro:</p>
-                    <ol class="list-decimal pl-5 space-y-1 font-medium">
-                        <li>No menu <strong>(⋮)</strong> do Chrome, toque em <strong>"Adicionar à tela inicial"</strong>.</li>
-                        <li>Na janela que abrir, se aparecer a opção <strong>"Criar atalho"</strong> (em vez de "Instalar"), escolha <strong>Criar atalho</strong>.</li>
-                    </ol>
-                </div>
-                <div class="space-y-2">
-                    <p class="font-bold text-sm text-catholic-navy"><i class="fa-brands fa-android text-emerald-600 mr-1"></i> No Android (Google Chrome):</p>
-                    <ol class="list-decimal pl-5 space-y-1">
-                        <li>Toque nos <strong>3 pontinhos (⋮)</strong> no canto superior direito do Chrome.</li>
-                        <li>Toque em <strong>"Adicionar à tela inicial"</strong>.</li>
-                        <li>Se o Chrome mostrar <em>"Instalar"</em> e <em>"Criar atalho"</em>, selecione <strong>Criar atalho</strong> caso o instalador apresente erro.</li>
-                    </ol>
-                </div>
-                <div class="space-y-2 pt-2 border-t border-slate-100">
-                    <p class="font-bold text-sm text-catholic-navy"><i class="fa-brands fa-apple text-slate-700 mr-1"></i> No iPhone (Safari):</p>
-                    <ol class="list-decimal pl-5 space-y-1">
-                        <li>Toque no ícone de <strong>Compartilhar</strong> na barra inferior do Safari.</li>
-                        <li>Role para baixo e toque em <strong>"Adicionar à Tela de Início"</strong>.</li>
-                    </ol>
-                </div>
-                <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                    <button type="button" onclick="downloadStandaloneAppHtml()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg flex items-center gap-1.5">
-                        <i class="fa-solid fa-file-arrow-down"></i> Baixar Arquivo do App (.html)
+            </div>
+
+            <!-- Barra de Ações Responsiva -->
+            <div class="flex flex-wrap items-center justify-center lg:justify-end gap-1.5 sm:gap-2 w-full lg:w-auto">
+                <button type="button" onclick="openModal()" class="px-3 py-2 bg-catholic-gold hover:bg-catholic-goldHover text-catholic-navy font-bold text-xs rounded-lg shadow flex items-center gap-1.5 transition-all">
+                    <i class="fa-solid fa-plus"></i> Novo Evento
+                </button>
+                <button type="button" onclick="openParticipantsModal()" class="px-3 py-2 bg-catholic-blue hover:bg-slate-700 text-white font-semibold text-xs rounded-lg shadow flex items-center gap-1.5 transition-all border border-white/15">
+                    <i class="fa-solid fa-users"></i> Equipe
+                </button>
+                <button type="button" onclick="openImportModal()" class="px-3 py-2 bg-catholic-blue hover:bg-slate-700 text-white font-semibold text-xs rounded-lg shadow flex items-center gap-1.5 transition-all border border-white/15">
+                    <i class="fa-solid fa-file-import"></i> Importar
+                </button>
+                <button type="button" onclick="openDeleteCompletedModal()" class="px-3 py-2 bg-rose-700 hover:bg-rose-800 text-white font-semibold text-xs rounded-lg shadow flex items-center gap-1.5 transition-all">
+                    <i class="fa-solid fa-check-double"></i> Concluídos
+                </button>
+                <button type="button" id="btnInstallApp" onclick="openInstallHelpModal()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg shadow flex items-center gap-1.5 transition-all">
+                    <i class="fa-solid fa-mobile-screen-button"></i> Instalar App
+                </button>
+
+                <!-- Menu Exportar / Opções -->
+                <div class="relative inline-block text-left">
+                    <button type="button" onclick="toggleExportMenu()" class="px-3 py-2 bg-white/10 hover:bg-white/20 text-white font-semibold text-xs rounded-lg shadow flex items-center gap-1.5 transition-all border border-white/20">
+                        <i class="fa-solid fa-ellipsis-vertical"></i> Mais
                     </button>
-                    <button onclick="closeInstallHelpModal()" class="px-5 py-2 bg-catholic-navy text-white font-semibold rounded-lg">Entendi</button>
+                    <div id="exportDropdown" class="hidden absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-xl border border-slate-200 z-50 py-1.5 text-slate-700 text-xs">
+                        <button type="button" onclick="exportCSV()" class="w-full text-left px-4 py-2.5 hover:bg-slate-100 flex items-center gap-2">
+                            <i class="fa-solid fa-file-excel text-emerald-600 w-4"></i> Exportar Excel (.csv)
+                        </button>
+                        <button type="button" onclick="exportJSON()" class="w-full text-left px-4 py-2.5 hover:bg-slate-100 flex items-center gap-2">
+                            <i class="fa-solid fa-download text-blue-600 w-4"></i> Backup Completo (.json)
+                        </button>
+                        <button type="button" onclick="downloadStandaloneAppHtml()" class="w-full text-left px-4 py-2.5 hover:bg-slate-100 flex items-center gap-2">
+                            <i class="fa-solid fa-code text-indigo-600 w-4"></i> Baixar App (.html)
+                        </button>
+                        <hr class="my-1 border-slate-100">
+                        <button type="button" onclick="askResetData()" class="w-full text-left px-4 py-2.5 hover:bg-red-50 text-red-600 flex items-center gap-2">
+                            <i class="fa-solid fa-rotate-left w-4"></i> Restaurar Agenda Padrão
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 flex-grow w-full space-y-4">
+
+        <!-- PAINEL DE 7 FILTROS DEDICADOS -->
+        <section class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-catholic-navy flex items-center gap-1.5">
+                    <i class="fa-solid fa-filter text-catholic-gold"></i> Filtros da Agenda
+                </h2>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="clearFilters()" class="px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:text-catholic-navy bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors flex items-center gap-1">
+                        <i class="fa-solid fa-eraser"></i> Limpar Filtros
+                    </button>
+                    <div class="bg-slate-100 p-1 rounded-lg border border-slate-200 flex items-center">
+                        <button type="button" id="btnViewTable" onclick="setViewMode('table')" class="px-2.5 py-1 text-xs font-semibold rounded-md shadow-sm bg-catholic-navy text-white transition-all">
+                            <i class="fa-solid fa-list mr-1"></i> Tabela
+                        </button>
+                        <button type="button" id="btnViewCards" onclick="setViewMode('cards')" class="px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-800 transition-all">
+                            <i class="fa-solid fa-grip-vertical mr-1"></i> Cards
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grade com os 7 filtros: Data, Meses, Evento, Categoria, Local, Tarefa, Responsável -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-2.5">
+                <div>
+                    <label for="filterDate" class="block text-[11px] font-semibold text-slate-600 mb-1">Data</label>
+                    <input type="date" id="filterDate" onchange="render()" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-catholic-navy outline-none">
+                </div>
+
+                <div>
+                    <label for="filterMonth" class="block text-[11px] font-semibold text-slate-600 mb-1">Meses</label>
+                    <select id="filterMonth" onchange="render()" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-catholic-navy outline-none">
+                        <option value="all">Todos os Meses</option>
+                        <option value="01">Janeiro</option>
+                        <option value="02">Fevereiro</option>
+                        <option value="03">Março</option>
+                        <option value="04">Abril</option>
+                        <option value="05">Maio</option>
+                        <option value="06">Junho</option>
+                        <option value="07">Julho</option>
+                        <option value="08">Agosto</option>
+                        <option value="09">Setembro</option>
+                        <option value="10">Outubro</option>
+                        <option value="11">Novembro</option>
+                        <option value="12">Dezembro</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="filterEvent" class="block text-[11px] font-semibold text-slate-600 mb-1">Evento</label>
+                    <input type="text" id="filterEvent" oninput="render()" placeholder="Nome do evento..." class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-catholic-navy outline-none">
+                </div>
+
+                <div>
+                    <label for="filterCategory" class="block text-[11px] font-semibold text-slate-600 mb-1">Categoria</label>
+                    <select id="filterCategory" onchange="render()" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-catholic-navy outline-none">
+                        <option value="all">Todas Categorias</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="filterLocation" class="block text-[11px] font-semibold text-slate-600 mb-1">Local</label>
+                    <input type="text" id="filterLocation" oninput="render()" placeholder="Igreja, salão..." class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-catholic-navy outline-none">
+                </div>
+
+                <div>
+                    <label for="filterTask" class="block text-[11px] font-semibold text-slate-600 mb-1">Tarefa</label>
+                    <input type="text" id="filterTask" oninput="render()" placeholder="Fotos, transmissão..." class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-catholic-navy outline-none">
+                </div>
+
+                <div>
+                    <label for="filterResponsible" class="block text-[11px] font-semibold text-slate-600 mb-1">Responsável</label>
+                    <input type="text" id="filterResponsible" oninput="render()" placeholder="Nome do agente..." class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-catholic-navy outline-none">
+                </div>
+            </div>
+        </section>
+
+        <!-- CONTADOR DE EVENTOS -->
+        <div class="flex flex-wrap justify-between items-center gap-2 text-xs font-semibold text-slate-600 px-1">
+            <span id="eventCountBadge">0 eventos encontrados</span>
+            <span id="completedCountBadge" class="text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">0 concluídos</span>
+        </div>
+
+        <!-- LISTA DE EVENTOS -->
+        <div id="eventsContainer"></div>
+    </main>
+
+    <!-- MODAL DE CRIAR / EDITAR EVENTO (SEM LIMITAÇÃO DE ANO) -->
+    <div id="eventModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-xl shadow-2xl max-w-xl w-full overflow-hidden border border-slate-200 flex flex-col max-h-[92vh]">
+            <div class="bg-catholic-navy px-5 py-3.5 text-white flex justify-between items-center border-b-2 border-catholic-gold shrink-0">
+                <h3 id="modalTitle" class="font-bold text-base sm:text-lg">Novo Evento Pastoral</h3>
+                <button type="button" onclick="closeModal()" class="text-slate-300 hover:text-white text-2xl leading-none">&times;</button>
+            </div>
+
+            <form onsubmit="saveEvent(event)" class="p-5 space-y-3.5 text-sm overflow-y-auto">
+                <input type="hidden" id="eventId">
+
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Título do Evento *</label>
+                    <input type="text" id="evTitle" required placeholder="Ex: Missa Solene do Padroeiro" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-catholic-navy outline-none">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Data *</label>
+                        <input type="date" id="evDate" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-catholic-navy outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Hora</label>
+                        <input type="time" id="evTime" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-catholic-navy outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Categoria *</label>
+                        <select id="evCategorySelect" onchange="handleCategorySelectChange()" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-catholic-navy outline-none bg-white"></select>
+                        <input type="text" id="evCategoryCustom" placeholder="Nova categoria..." class="hidden mt-2 w-full px-3 py-2 border border-catholic-gold rounded-lg outline-none bg-amber-50/50 text-xs">
+                    </div>
+                </div>
+
+                <!-- Recorrência (apenas para novo evento) -->
+                <div id="recurrenceBox" class="bg-slate-50 p-3 rounded-lg border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Repetir Evento</label>
+                        <select id="evRecurrence" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs bg-white outline-none">
+                            <option value="none">Não repetir (evento único)</option>
+                            <option value="weekly">Semanalmente</option>
+                            <option value="biweekly">Quinzenalmente</option>
+                            <option value="monthly">Mensalmente (mesmo dia)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Repetir até a data</label>
+                        <input type="date" id="evRecurrenceEnd" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs bg-white outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Local</label>
+                        <input type="text" id="evLocation" placeholder="Ex: Matriz / Comunidade..." class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-catholic-navy outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Tarefa / Escala</label>
+                        <input type="text" id="evTask" placeholder="Ex: Fotografia, Transmissão, Som..." class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-catholic-navy outline-none">
+                    </div>
+                </div>
+
+                <!-- Seleção de Responsáveis -->
+                <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-xs text-catholic-navy uppercase tracking-wider flex items-center gap-1.5">
+                            <i class="fa-solid fa-user-check"></i> Responsáveis Escalados
+                        </span>
+                        <button type="button" onclick="openParticipantsModal()" class="text-xs text-catholic-blue hover:underline font-semibold">
+                            + Gerenciar Equipe
+                        </button>
+                    </div>
+                    <div id="modalParticipantsChecklist" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto"></div>
+                    <div>
+                        <label class="block text-[11px] font-medium text-slate-600 mb-1">Ou digite nome(s) manualmente</label>
+                        <input type="text" id="evRespName" placeholder="Ex: Maria, João / Equipe PASCOM" class="w-full px-3 py-1.5 border border-slate-300 rounded-md text-xs outline-none focus:ring-2 focus:ring-catholic-navy">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Observações / Detalhes</label>
+                    <textarea id="evDescription" rows="2" placeholder="Informações adicionais sobre cobertura, horário de chegada..." class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-catholic-navy outline-none resize-none"></textarea>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-100 font-medium">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 bg-catholic-navy hover:bg-slate-800 text-white font-semibold rounded-lg shadow">Salvar Evento</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DE GERENCIAMENTO DA EQUIPE / PARTICIPANTES -->
+    <div id="participantsModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+            <div class="bg-catholic-navy px-5 py-3.5 text-white flex justify-between items-center border-b-2 border-catholic-gold">
+                <h3 class="font-bold text-base flex items-center gap-2"><i class="fa-solid fa-users"></i> Equipe PASCOM</h3>
+                <button type="button" onclick="closeParticipantsModal()" class="text-slate-300 hover:text-white text-xl">&times;</button>
+            </div>
+            <div class="p-5 space-y-4 text-xs">
+                <form onsubmit="addParticipant(event)" class="space-y-2 bg-slate-50 p-3 rounded-lg border border-slate-200">
+                    <p class="font-bold text-catholic-navy">Cadastrar Novo Agente</p>
+                    <input type="text" id="newPartName" required placeholder="Nome completo *" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none">
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="text" id="newPartRole" placeholder="Função (Ex: Foto, Arte)" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none">
+                        <input type="text" id="newPartPhone" placeholder="Telefone" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none">
+                    </div>
+                    <button type="submit" class="w-full py-2 bg-catholic-navy text-white font-semibold rounded-lg hover:bg-slate-800">
+                        Adicionar à Equipe
+                    </button>
+                </form>
+
+                <div>
+                    <p class="font-bold text-slate-700 mb-2">Agentes Cadastrados</p>
+                    <div id="participantsListContainer" class="space-y-1.5 max-h-56 overflow-y-auto"></div>
                 </div>
             </div>
         </div>
     </div>
-<!-- ... existing code ... -->
-        // Manifest PWA Dinâmico com URLs absolutas (evita falha de escopo blob: no Chrome Android)
-        const resolvedAbsoluteStartUrl = (() => {
-            try {
-                if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
-                    const u = new URL(window.location.href);
-                    u.hash = '';
-                    return u.toString();
-                }
-            } catch (e) {}
-            return '';
-        })();
 
-        const resolvedAbsoluteScope = (() => {
-            try {
-                if (resolvedAbsoluteStartUrl) {
-                    return new URL('./', resolvedAbsoluteStartUrl).toString();
-                }
-            } catch (e) {}
-            return '';
-        })();
+    <!-- MODAL DE LEMBRETE DIRETO NA TELA DO CELULAR (SEM WHATSAPP) -->
+    <div id="notificationModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+            <div class="bg-amber-600 px-5 py-3.5 text-white flex justify-between items-center">
+                <h3 class="font-bold text-base flex items-center gap-2"><i class="fa-solid fa-bell"></i> Alerta na Tela do Dispositivo</h3>
+                <button type="button" onclick="closeNotificationModal()" class="text-amber-100 hover:text-white text-xl">&times;</button>
+            </div>
+            <div class="p-5 space-y-4 text-xs">
+                <div class="bg-amber-50 border-l-4 border-amber-500 p-3 rounded text-amber-950">
+                    <p class="font-bold text-sm" id="notifEventTitle">Evento</p>
+                    <p class="text-amber-800 mt-0.5" id="notifEventDate">Data e Local</p>
+                    <p class="text-amber-800 mt-0.5" id="notifEventResp">Responsáveis</p>
+                </div>
 
-        if (resolvedAbsoluteStartUrl && resolvedAbsoluteScope) {
-            const dynamicManifest = {
-                name: "Agenda PASCOM",
-                short_name: "Agenda PASCOM",
-                description: "Agenda de eventos litúrgicos e pastorais",
-                id: resolvedAbsoluteStartUrl,
-                start_url: resolvedAbsoluteStartUrl,
-                scope: resolvedAbsoluteScope,
-                display: "standalone",
-                orientation: "portrait-primary",
-                background_color: "#1B365D",
-                theme_color: "#1B365D",
-                icons: appIconPng
-                    ? [
-                        { src: appIconPng, sizes: "192x192", type: "image/png", purpose: "any" },
-                        { src: appIconPng, sizes: "512x512", type: "image/png", purpose: "any maskable" }
-                    ]
-                    : [
-                        { src: appIconSvg, sizes: "192x192", type: "image/svg+xml" },
-                        { src: appIconSvg, sizes: "512x512", type: "image/svg+xml" }
-                    ]
-            };
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Quando exibir o alerta na tela do celular?</label>
+                    <select id="notifLeadTime" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white outline-none focus:ring-2 focus:ring-amber-500">
+                        <option value="now">Agora mesmo (testar notificação na tela)</option>
+                        <option value="15m">15 minutos antes do evento</option>
+                        <option value="1h">1 hora antes do evento</option>
+                        <option value="1d" selected>1 dia antes do evento</option>
+                        <option value="2d">2 dias antes do evento</option>
+                    </select>
+                </div>
 
-            try {
-                const manifestEl = document.getElementById('manifest-placeholder');
-                if (manifestEl) {
-                    const encodedManifest = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(dynamicManifest));
-                    manifestEl.setAttribute('href', encodedManifest);
-                }
-            } catch (e) {}
-        } else {
-            const manifestEl = document.getElementById('manifest-placeholder');
-            if (manifestEl) manifestEl.remove();
+                <p class="text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                    <i class="fa-solid fa-circle-info text-catholic-navy mr-1"></i>
+                    Ao confirmar, o navegador solicitará permissão para exibir o alerta diretamente na barra de notificações do seu celular/computador.
+                </p>
+
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="closeNotificationModal()" class="px-4 py-2 border border-slate-300 rounded-lg text-slate-700 font-medium">Cancelar</button>
+                    <button type="button" onclick="triggerDeviceNotification()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg shadow flex items-center gap-1.5">
+                        <i class="fa-solid fa-bell"></i> Ativar Alerta na Tela
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE IMPORTAÇÃO DE PLANILHA EXCEL / CSV / JSON -->
+    <div id="importModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200">
+            <div class="bg-catholic-navy px-5 py-3.5 text-white flex justify-between items-center border-b-2 border-catholic-gold">
+                <h3 class="font-bold text-base flex items-center gap-2"><i class="fa-solid fa-file-excel text-emerald-400"></i> Importar Eventos (Excel / CSV)</h3>
+                <button type="button" onclick="closeImportModal()" class="text-slate-300 hover:text-white text-xl">&times;</button>
+            </div>
+            <div class="p-5 space-y-4 text-xs text-slate-700 max-h-[82vh] overflow-y-auto">
+                <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 space-y-2">
+                    <p class="font-bold text-catholic-navy"><i class="fa-solid fa-table mr-1"></i> Formato esperado na planilha Excel (.xlsx ou .csv):</p>
+                    <p>A primeira linha da planilha deve conter os nomes das colunas abaixo:</p>
+                    <div class="overflow-x-auto bg-white rounded border border-blue-200 p-2 font-mono text-[11px]">
+                        Data | Hora | Evento | Categoria | Local | Tarefa | Responsavel | Descricao
+                    </div>
+                    <ul class="list-disc pl-4 space-y-1 text-[11px] text-slate-600">
+                        <li><strong>Data (obrigatória):</strong> formato <code>DD/MM/AAAA</code> (ex: <code>15/08/2027</code>) ou <code>AAAA-MM-DD</code>.</li>
+                        <li><strong>Evento (obrigatório):</strong> título da celebração ou atividade.</li>
+                        <li><strong>Demais colunas (opcionais):</strong> podem ficar em branco se não houver informação.</li>
+                    </ul>
+                    <button type="button" onclick="downloadImportTemplateCSV()" class="mt-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg inline-flex items-center gap-1.5">
+                        <i class="fa-solid fa-download"></i> Baixar Planilha Modelo (.csv)
+                    </button>
+                </div>
+
+                <div class="border-2 border-dashed border-slate-300 rounded-xl p-5 text-center space-y-2 bg-slate-50">
+                    <i class="fa-solid fa-cloud-arrow-up text-3xl text-catholic-navy"></i>
+                    <p class="font-semibold text-slate-700">Selecione o arquivo (.xlsx, .xls, .csv ou .json)</p>
+                    <input type="file" id="importFileInput" accept=".xlsx,.xls,.csv,.json" onchange="handleImportFile(event)" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-catholic-navy file:text-white hover:file:bg-slate-800 cursor-pointer">
+                </div>
+
+                <div id="importPreviewBox" class="hidden bg-emerald-50 border border-emerald-200 rounded-lg p-3 space-y-2">
+                    <p id="importPreviewSummary" class="font-bold text-emerald-900"></p>
+                    <div class="flex justify-end gap-2">
+                        <button type="button" onclick="closeImportModal()" class="px-3 py-1.5 border border-slate-300 rounded-lg bg-white text-slate-700">Cancelar</button>
+                        <button type="button" onclick="confirmImportEvents()" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg">Confirmar Importação</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE EXCLUIR EVENTOS CONCLUÍDOS COM SELETOR E CONFIRMAÇÃO -->
+    <div id="deleteCompletedModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200">
+            <div class="bg-rose-700 px-5 py-3.5 text-white flex justify-between items-center">
+                <h3 class="font-bold text-base flex items-center gap-2"><i class="fa-solid fa-trash-can"></i> Excluir Eventos Concluídos</h3>
+                <button type="button" onclick="closeDeleteCompletedModal()" class="text-rose-100 hover:text-white text-xl">&times;</button>
+            </div>
+            <div class="p-5 space-y-3 text-xs">
+                <div class="flex items-center justify-between bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                    <label class="flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+                        <input type="checkbox" id="selectAllCompletedChk" onchange="toggleSelectAllCompleted(this.checked)" class="rounded text-rose-600">
+                        Selecionar todos os listados
+                    </label>
+                    <label class="flex items-center gap-1.5 text-slate-600 cursor-pointer">
+                        <input type="checkbox" id="includePastDatesChk" onchange="renderCompletedSelectorList()" class="rounded text-rose-600">
+                        Incluir datas anteriores a hoje
+                    </label>
+                </div>
+
+                <div id="completedSelectorList" class="max-h-60 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-lg"></div>
+
+                <!-- Etapa de confirmação explícita -->
+                <div id="deleteCompletedConfirmBox" class="hidden bg-rose-50 border border-rose-300 text-rose-900 p-3 rounded-lg space-y-2">
+                    <p class="font-bold" id="deleteCompletedConfirmText">Deseja realmente excluir os eventos selecionados?</p>
+                    <div class="flex justify-end gap-2">
+                        <button type="button" onclick="cancelDeleteCompletedConfirm()" class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-slate-700 font-medium">Voltar</button>
+                        <button type="button" onclick="executeDeleteSelectedCompleted()" class="px-4 py-1.5 bg-rose-700 hover:bg-rose-800 text-white font-bold rounded-lg">Sim, Excluir Agora</button>
+                    </div>
+                </div>
+
+                <div id="deleteCompletedActionsRow" class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="closeDeleteCompletedModal()" class="px-4 py-2 border border-slate-300 rounded-lg text-slate-700 font-medium">Fechar</button>
+                    <button type="button" onclick="requestDeleteCompletedConfirm()" class="px-4 py-2 bg-rose-700 hover:bg-rose-800 text-white font-bold rounded-lg shadow">
+                        Excluir Selecionados
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE INSTALAÇÃO NO CELULAR (ANDROID / IPHONE / PWA) -->
+    <div id="installHelpModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+            <div class="bg-emerald-700 px-5 py-3.5 text-white flex justify-between items-center">
+                <h3 class="font-bold text-base flex items-center gap-2"><i class="fa-solid fa-mobile-screen-button"></i> Instalar Aplicativo</h3>
+                <button type="button" onclick="closeInstallHelpModal()" class="text-emerald-100 hover:text-white text-xl">&times;</button>
+            </div>
+            <div class="p-5 space-y-3.5 text-xs text-slate-700 leading-relaxed max-h-[82vh] overflow-y-auto">
+                <div id="nativePromptReadyBox" class="hidden bg-emerald-50 border border-emerald-300 text-emerald-950 p-3 rounded-lg space-y-2">
+                    <p class="font-bold text-sm flex items-center gap-1.5">
+                        <i class="fa-solid fa-circle-check text-emerald-600"></i> Instalação rápida disponível!
+                    </p>
+                    <p>Seu navegador está pronto para instalar a <strong>Agenda PASCOM</strong> diretamente como aplicativo.</p>
+                    <button type="button" onclick="triggerNativeInstallPrompt()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg shadow">
+                        Instalar Agora no Dispositivo
+                    </button>
+                </div>
+
+                <div id="iframeWarningBox" class="hidden bg-amber-50 border border-amber-300 text-amber-900 p-3 rounded-lg">
+                    <strong>Você está na tela de prévia:</strong> Para instalar no celular, abra o link publicado diretamente no navegador (Chrome no Android ou Safari no iPhone).
+                </div>
+
+                <div id="previewDomainNotice" class="hidden bg-sky-50 border border-sky-300 text-sky-950 p-3 rounded-lg space-y-1.5">
+                    <p class="font-bold"><i class="fa-solid fa-circle-info mr-1"></i> Dica para links temporários de prévia:</p>
+                    <p>Se o Chrome mostrar <em>"Não é possível instalar o app"</em>, toque nos <strong>3 pontinhos (⋮)</strong> &rarr; <strong>"Adicionar à tela inicial"</strong> e escolha <strong>"Criar atalho"</strong> (em vez de "Instalar").</p>
+                </div>
+
+                <div class="space-y-1.5">
+                    <p class="font-bold text-sm text-catholic-navy"><i class="fa-brands fa-android text-emerald-600 mr-1"></i> Android (Google Chrome):</p>
+                    <ol class="list-decimal pl-5 space-y-1">
+                        <li>Toque no menu <strong>(⋮)</strong> no canto superior direito do Chrome.</li>
+                        <li>Toque em <strong>"Adicionar à tela inicial"</strong> ou <strong>"Instalar aplicativo"</strong>.</li>
+                        <li>Confirme tocando em <strong>Instalar</strong> ou <strong>Criar atalho</strong>.</li>
+                    </ol>
+                </div>
+
+                <div class="space-y-1.5 pt-2 border-t border-slate-100">
+                    <p class="font-bold text-sm text-catholic-navy"><i class="fa-brands fa-apple text-slate-800 mr-1"></i> iPhone / iPad (Safari):</p>
+                    <ol class="list-decimal pl-5 space-y-1">
+                        <li>Abra a página no navegador <strong>Safari</strong>.</li>
+                        <li>Toque no botão <strong>Compartilhar</strong> (<i class="fa-solid fa-arrow-up-from-bracket"></i>) na barra inferior.</li>
+                        <li>Role e toque em <strong>"Adicionar à Tela de Início"</strong> &rarr; <strong>Adicionar</strong>.</li>
+                    </ol>
+                </div>
+
+                <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                    <button type="button" onclick="downloadStandaloneAppHtml()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold rounded-lg flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-arrow-down text-catholic-navy"></i> Baixar App (.html)
+                    </button>
+                    <button type="button" onclick="closeInstallHelpModal()" class="px-5 py-2 bg-catholic-navy text-white font-semibold rounded-lg">Fechar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE CONFIRMAÇÃO GENÉRICA (SUBSTITUI confirm() NATIVO) -->
+    <div id="confirmActionModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl max-w-sm w-full overflow-hidden border border-slate-200 p-5 space-y-4">
+            <div class="flex items-start gap-3">
+                <div class="w-9 h-9 rounded-full bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <div>
+                    <h4 id="confirmModalTitle" class="font-bold text-sm text-slate-800">Confirmar Ação</h4>
+                    <p id="confirmModalMessage" class="text-xs text-slate-600 mt-1">Tem certeza?</p>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeConfirmModal()" class="px-3.5 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100">Cancelar</button>
+                <button type="button" id="confirmModalAcceptBtn" class="px-4 py-1.5 bg-rose-700 hover:bg-rose-800 text-white rounded-lg text-xs font-bold">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST DE FEEDBACK VISUAL -->
+    <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 bg-catholic-navy text-white px-4 py-3 rounded-xl shadow-xl border border-catholic-gold text-xs font-semibold flex items-center gap-2.5 max-w-xs">
+        <i class="fa-solid fa-circle-check text-catholic-gold text-base"></i>
+        <span id="toastMessage">Ação concluída!</span>
+    </div>
+
+    <!-- RODAPÉ -->
+    <footer class="bg-white border-t border-slate-200 py-3.5 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-500">
+            Agenda PASCOM • Pastoral da Comunicação • Gestão de Eventos, Escalas e Lembretes
+        </div>
+    </footer>
+
+    <!-- SINCRONIZAÇÃO EM NUVEM (FIREBASE) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot, doc, setDoc, deleteDoc, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'pascom-agenda-oficial';
+        const hasValidFirebaseConfig = typeof __firebase_config !== 'undefined' && __firebase_config;
+        const firebaseConfig = hasValidFirebaseConfig ? JSON.parse(__firebase_config) : null;
+
+        function updateConnectionStatusUI(isCloudConnected) {
+            const badge = document.getElementById('syncBadge');
+            if (!badge) return;
+            const browserOnline = navigator.onLine;
+
+            if (browserOnline && isCloudConnected) {
+                badge.className = "text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center gap-1";
+                badge.innerHTML = `<i class="fa-solid fa-wifi text-emerald-400"></i> On line`;
+            } else if (browserOnline) {
+                badge.className = "text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center gap-1";
+                badge.innerHTML = `<i class="fa-solid fa-wifi text-emerald-400"></i> On line`;
+            } else {
+                badge.className = "text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 flex items-center gap-1";
+                badge.innerHTML = `<i class="fa-solid fa-plane text-amber-400"></i> Offline`;
+            }
         }
 
-        // Service Worker não pode ser registrado a partir de blob: no Chrome (SecurityError);
-        // removemos o registro blob para não invalidar o estado PWA da página.
-<!-- ... existing code ... -->
-        function showInstallInstructionsModal() {
+        window.addEventListener('online', () => updateConnectionStatusUI(true));
+        window.addEventListener('offline', () => updateConnectionStatusUI(false));
+
+        if (firebaseConfig) {
+            try {
+                const app = initializeApp(firebaseConfig);
+                const auth = getAuth(app);
+                const db = getFirestore(app);
+                const eventsCollectionRef = collection(db, 'artifacts', appId, 'public', 'data', 'events_pascom');
+
+                const initAuth = async () => {
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                };
+
+                initAuth().then(() => {
+                    onAuthStateChanged(auth, (user) => {
+                        if (!user) return;
+                        updateConnectionStatusUI(true);
+
+                        onSnapshot(eventsCollectionRef, async (snapshot) => {
+                            if (snapshot.empty) {
+                                const localList = window.getLocalEventsList ? window.getLocalEventsList() : [];
+                                if (localList.length > 0) {
+                                    const batch = writeBatch(db);
+                                    localList.forEach(ev => {
+                                        batch.set(doc(eventsCollectionRef, `ev_${ev.id}`), ev);
+                                    });
+                                    await batch.commit().catch(() => {});
+                                }
+                            } else {
+                                const cloudEvents = snapshot.docs.map(d => ({
+                                    id: d.id.startsWith('ev_') ? (Number(d.id.replace('ev_', '')) || d.id) : d.id,
+                                    ...d.data()
+                                }));
+                                if (window.applyCloudEvents) {
+                                    window.applyCloudEvents(cloudEvents);
+                                }
+                            }
+                            updateConnectionStatusUI(true);
+                        }, () => {
+                            updateConnectionStatusUI(false);
+                        });
+                    });
+                }).catch(() => {
+                    updateConnectionStatusUI(false);
+                });
+
+                window.saveEventToCloud = async function(eventData) {
+                    if (!auth.currentUser) return;
+                    try {
+                        await setDoc(doc(eventsCollectionRef, `ev_${eventData.id}`), eventData);
+                    } catch (e) {}
+                };
+
+                window.deleteEventFromCloud = async function(eventId) {
+                    if (!auth.currentUser) return;
+                    try {
+                        await deleteDoc(doc(eventsCollectionRef, `ev_${eventId}`));
+                    } catch (e) {}
+                };
+
+                window.resetCloudData = async function(defaultList) {
+                    if (!auth.currentUser) return;
+                    try {
+                        const snap = await getDocs(eventsCollectionRef);
+                        const batch = writeBatch(db);
+                        snap.docs.forEach(d => batch.delete(d.ref));
+                        defaultList.forEach(ev => batch.set(doc(eventsCollectionRef, `ev_${ev.id}`), ev));
+                        await batch.commit();
+                    } catch (e) {}
+                };
+            } catch (err) {
+                updateConnectionStatusUI(false);
+            }
+        } else {
+            updateConnectionStatusUI(false);
+        }
+    </script>
+
+    <!-- LÓGICA PRINCIPAL DO APLICATIVO & PWA -->
+    <script>
+        // 1. GERAÇÃO DE ÍCONE PNG REAL PARA INSTALAÇÃO PWA (ANDROID & iOS)
+        function generateAppIconPng(size) {
+            try {
+                const canvas = document.createElement('canvas');
+                canvas.width = size;
+                canvas.height = size;
+                const ctx = canvas.getContext('2d');
+
+                // Fundo Azul Marinho Católico com cantos arredondados
+                const radius = size * 0.2;
+                ctx.fillStyle = '#1B365D';
+                ctx.beginPath();
+                ctx.moveTo(radius, 0);
+                ctx.lineTo(size - radius, 0);
+                ctx.quadraticCurveTo(size, 0, size, radius);
+                ctx.lineTo(size, size - radius);
+                ctx.quadraticCurveTo(size, size, size - radius, size);
+                ctx.lineTo(radius, size);
+                ctx.quadraticCurveTo(0, size, 0, size - radius);
+                ctx.lineTo(0, radius);
+                ctx.quadraticCurveTo(0, 0, radius, 0);
+                ctx.closePath();
+                ctx.fill();
+
+                // Borda interna dourada
+                ctx.strokeStyle = '#D4AF37';
+                ctx.lineWidth = Math.max(4, size * 0.035);
+                ctx.stroke();
+
+                // Círculo central dourado
+                ctx.fillStyle = '#D4AF37';
+                ctx.beginPath();
+                ctx.arc(size / 2, size * 0.43, size * 0.22, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Cruz estilizada dentro do círculo
+                ctx.fillStyle = '#1B365D';
+                const cw = size * 0.045;
+                const ch = size * 0.24;
+                ctx.fillRect(size / 2 - cw / 2, size * 0.43 - ch / 2, cw, ch);
+                ctx.fillRect(size / 2 - ch * 0.36, size * 0.43 - cw * 1.3, ch * 0.72, cw);
+
+                // Sigla PASCOM na base
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = `bold ${Math.round(size * 0.13)}px Inter, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('PASCOM', size / 2, size * 0.79);
+
+                return canvas.toDataURL('image/png');
+            } catch (e) {
+                return '';
+            }
+        }
+
+        const icon192 = generateAppIconPng(192);
+        const icon512 = generateAppIconPng(512);
+
+        if (icon192) {
+            const fav = document.getElementById('favicon-link');
+            const appleIcon = document.getElementById('apple-touch-icon-link');
+            if (fav) fav.href = icon192;
+            if (appleIcon) appleIcon.href = icon192;
+        }
+
+        // 2. CONFIGURAÇÃO DO MANIFEST PWA SEM ERROS DE ESCOPO
+        (function setupPwaManifestAndWorker() {
+            const isHttp = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+            const manifestLink = document.getElementById('manifest-placeholder');
+
+            if (isHttp && icon192 && icon512 && manifestLink) {
+                const startUrl = window.location.href.split('#')[0];
+                const scopeUrl = new URL('./', startUrl).toString();
+                const manifestObj = {
+                    name: "Agenda PASCOM",
+                    short_name: "Agenda PASCOM",
+                    description: "Agenda de eventos litúrgicos, escalas e lembretes da PASCOM",
+                    id: startUrl,
+                    start_url: startUrl,
+                    scope: scopeUrl,
+                    display: "standalone",
+                    orientation: "portrait-primary",
+                    background_color: "#1B365D",
+                    theme_color: "#1B365D",
+                    icons: [
+                        { src: icon192, sizes: "192x192", type: "image/png", purpose: "any" },
+                        { src: icon512, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+                    ]
+                };
+                manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
+            } else if (manifestLink) {
+                manifestLink.remove();
+            }
+
+            // Registra Service Worker somente em origem real compatível (evita SecurityError em blob:/file:)
+            if ('serviceWorker' in navigator && isHttp && !window.location.hostname.includes('usercontent')) {
+                const swSource = `
+                    const CACHE = 'agenda-pascom-v2';
+                    self.addEventListener('install', (e) => self.skipWaiting());
+                    self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+                    self.addEventListener('fetch', (e) => {
+                        if (e.request.method !== 'GET') return;
+                        e.respondWith(
+                            fetch(e.request).catch(() => caches.match(e.request))
+                        );
+                    });
+                `;
+                try {
+                    const swBlob = new Blob([swSource], { type: 'application/javascript' });
+                    navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+                } catch (e) {}
+            }
+        })();
+
+        // 3. CAPTURA DO PROMPT NATIVO DE INSTALAÇÃO (beforeinstallprompt)
+        let deferredInstallPrompt = null;
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            const banner = document.getElementById('mobileInstallBanner');
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            if (banner && !isStandalone && !sessionStorage.getItem('pascom_install_dismissed')) {
+                banner.classList.remove('hidden');
+            }
+        });
+
+        window.addEventListener('appinstalled', () => {
+            deferredInstallPrompt = null;
+            const banner = document.getElementById('mobileInstallBanner');
+            if (banner) banner.classList.add('hidden');
+            showToastNotification("Aplicativo Agenda PASCOM instalado com sucesso!");
+        });
+
+        function dismissInstallBanner() {
+            sessionStorage.setItem('pascom_install_dismissed', '1');
+            document.getElementById('mobileInstallBanner').classList.add('hidden');
+        }
+
+        async function triggerNativeInstallPrompt() {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            const choice = await deferredInstallPrompt.userChoice;
+            if (choice && choice.outcome === 'accepted') {
+                deferredInstallPrompt = null;
+                closeInstallHelpModal();
+            }
+        }
+
+        function openInstallHelpModal() {
+            const nativeBox = document.getElementById('nativePromptReadyBox');
+            if (nativeBox) {
+                nativeBox.classList.toggle('hidden', !deferredInstallPrompt);
+            }
+
             const warningBox = document.getElementById('iframeWarningBox');
             if (warningBox) {
-                if (window.self !== window.top) {
-                    warningBox.classList.remove('hidden');
-                } else {
-                    warningBox.classList.add('hidden');
-                }
+                warningBox.classList.toggle('hidden', window.self === window.top);
             }
+
             const domainNotice = document.getElementById('previewDomainNotice');
             if (domainNotice) {
                 const host = window.location.hostname || '';
-                const isPreviewHost = host.includes('googleusercontent') || host.includes('webcontainer') || host.includes('scf.usercontent') || window.location.protocol === 'blob:';
-                domainNotice.classList.toggle('hidden', !isPreviewHost);
+                const isPreview = host.includes('googleusercontent') || host.includes('webcontainer') || host.includes('scf.usercontent') || window.location.protocol === 'blob:';
+                domainNotice.classList.toggle('hidden', !isPreview);
             }
+
             document.getElementById('installHelpModal').classList.remove('hidden');
         }
 
-        function downloadStandaloneAppHtml() {
-            const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-            downloadFile(fullHtml, 'Agenda_PASCOM.html', 'text/html;charset=utf-8;');
-            showToastNotification("Arquivo Agenda_PASCOM.html baixado!");
+        function closeInstallHelpModal() {
+            document.getElementById('installHelpModal').classList.add('hidden');
         }
-<!-- ... existing code ... -->
+
+        window.downloadStandaloneAppHtml = function() {
+            try {
+                const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+                const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'Agenda_PASCOM.html';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                showToastNotification("Arquivo Agenda_PASCOM.html baixado!");
+            } catch (e) {
+                showToastNotification("Não foi possível baixar o arquivo.");
+            }
+        };
+
+        // 4. ESTADO DA AGENDA, EQUIPE E PERSISTÊNCIA
+        const STORAGE_EVENTS_KEY = 'agenda_pascom_events_v2';
+        const STORAGE_PARTICIPANTS_KEY = 'agenda_pascom_participants_v2';
+
+        let events = [];
+        let participants = [];
+        let viewMode = window.innerWidth < 768 ? 'cards' : 'table';
+        let availableCategories = ["Liturgia", "PASCOM", "Arquidiocese", "Catequese", "ECC / Família", "RCC", "CNBB", "Festa Paroquial"];
+        let pendingImportedEvents = [];
+        let currentNotificationEventId = null;
+
+        const defaultParticipants = [
+            { id: 'p1', name: 'Coordenação PASCOM', role: 'Geral', phone: '' },
+            { id: 'p2', name: 'Equipe de Fotografia', role: 'Fotografia', phone: '' },
+            { id: 'p3', name: 'Equipe de Transmissão', role: 'Live / Som', phone: '' },
+            { id: 'p4', name: 'Equipe de Arte e Redes', role: 'Design / Social Media', phone: '' }
+        ];
+
+        const initialEvents = [
+            { id: 101, date: "2027-01-24", time: "09:00", title: "Domingo da Palavra de Deus", category: "Liturgia", location: "Igreja Matriz", task: "Cobertura Fotográfica e Redes", respName: "Equipe de Fotografia", description: "Celebração com entronização solene da Bíblia.", completed: false },
+            { id: 102, date: "2027-02-10", time: "19:30", title: "Quarta-feira de Cinzas e Abertura da CF", category: "CNBB", location: "Matriz e Comunidades", task: "Transmissão ao Vivo e Arte", respName: "Equipe de Transmissão, Equipe de Arte e Redes", description: "Início da Quaresma e abertura da Campanha da Fraternidade.", completed: false },
+            { id: 103, date: "2027-03-28", time: "08:00", title: "Domingo de Páscoa da Ressurreição", category: "Liturgia", location: "Igreja Matriz", task: "Cobertura Completa", respName: "Coordenação PASCOM", description: "Celebração solene da Páscoa do Senhor.", completed: false },
+            { id: 104, date: "2027-05-16", time: "10:00", title: "Dia Mundial das Comunicações Sociais", category: "PASCOM", location: "Salão Paroquial", task: "Encontro e Envio dos Agentes", respName: "Coordenação PASCOM", description: "Missa de envio e confraternização dos agentes da PASCOM.", completed: false }
+        ];
+
+        function loadInitialState() {
+            try {
+                const savedEvents = localStorage.getItem(STORAGE_EVENTS_KEY);
+                events = savedEvents ? JSON.parse(savedEvents) : [...initialEvents];
+            } catch (e) {
+                events = [...initialEvents];
+            }
+
+            try {
+                const savedParts = localStorage.getItem(STORAGE_PARTICIPANTS_KEY);
+                participants = savedParts ? JSON.parse(savedParts) : [...defaultParticipants];
+            } catch (e) {
+                participants = [...defaultParticipants];
+            }
+
+            syncCategoriesFromEvents();
+            setViewMode(viewMode);
+        }
+
+        window.getLocalEventsList = () => events;
+        window.applyCloudEvents = (cloudList) => {
+            if (Array.isArray(cloudList) && cloudList.length > 0) {
+                events = cloudList;
+                saveEventsLocalOnly();
+                syncCategoriesFromEvents();
+                render();
+            }
+        };
+
+        function saveEventsLocalOnly() {
+            try {
+                localStorage.setItem(STORAGE_EVENTS_KEY, JSON.stringify(events));
+            } catch (e) {}
+        }
+
+        function saveParticipantsLocal() {
+            try {
+                localStorage.setItem(STORAGE_PARTICIPANTS_KEY, JSON.stringify(participants));
+            } catch (e) {}
+        }
+
+        function syncCategoriesFromEvents() {
+            events.forEach(ev => {
+                if (ev.category && !availableCategories.includes(ev.category)) {
+                    availableCategories.push(ev.category);
+                }
+            });
+            const filterSelect = document.getElementById('filterCategory');
+            if (!filterSelect) return;
+            const prev = filterSelect.value;
+            filterSelect.innerHTML = '<option value="all">Todas Categorias</option>';
+            availableCategories.forEach(cat => {
+                filterSelect.innerHTML += `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`;
+            });
+            filterSelect.value = availableCategories.includes(prev) ? prev : 'all';
+        }
+
+        // 5. FILTROS E RENDERIZAÇÃO
+        function clearFilters() {
+            document.getElementById('filterDate').value = '';
+            document.getElementById('filterMonth').value = 'all';
+            document.getElementById('filterEvent').value = '';
+            document.getElementById('filterCategory').value = 'all';
+            document.getElementById('filterLocation').value = '';
+            document.getElementById('filterTask').value = '';
+            document.getElementById('filterResponsible').value = '';
+            render();
+        }
+
+        function getFilteredEvents() {
+            const fDate = document.getElementById('filterDate').value.trim();
+            const fMonth = document.getElementById('filterMonth').value;
+            const fEvent = document.getElementById('filterEvent').value.toLowerCase().trim();
+            const fCategory = document.getElementById('filterCategory').value;
+            const fLocation = document.getElementById('filterLocation').value.toLowerCase().trim();
+            const fTask = document.getElementById('filterTask').value.toLowerCase().trim();
+            const fResp = document.getElementById('filterResponsible').value.toLowerCase().trim();
+
+            return events.filter(ev => {
+                if (fDate && ev.date !== fDate) return false;
+                if (fMonth !== 'all' && (!ev.date || ev.date.substring(5, 7) !== fMonth)) return false;
+                if (fEvent && !(ev.title || '').toLowerCase().includes(fEvent) && !(ev.description || '').toLowerCase().includes(fEvent)) return false;
+                if (fCategory !== 'all' && ev.category !== fCategory) return false;
+                if (fLocation && !(ev.location || '').toLowerCase().includes(fLocation)) return false;
+                if (fTask && !(ev.task || '').toLowerCase().includes(fTask)) return false;
+                if (fResp && !(ev.respName || '').toLowerCase().includes(fResp)) return false;
+                return true;
+            }).sort((a, b) => {
+                const d = (a.date || '').localeCompare(b.date || '');
+                return d !== 0 ? d : (a.time || '').localeCompare(b.time || '');
+            });
+        }
+
+        function render() {
+            const filtered = getFilteredEvents();
+            const totalCompleted = events.filter(e => e.completed).length;
+
+            document.getElementById('eventCountBadge').innerText = `${filtered.length} evento(s) exibido(s)`;
+            document.getElementById('completedCountBadge').innerText = `${totalCompleted} concluído(s)`;
+
+            const container = document.getElementById('eventsContainer');
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-xl p-10 text-center border border-slate-200 shadow-sm">
+                        <i class="fa-solid fa-calendar-day text-4xl text-slate-300 mb-3"></i>
+                        <h3 class="text-base font-bold text-slate-700">Nenhum evento encontrado</h3>
+                        <p class="text-slate-500 text-xs mt-1">Limpe os filtros acima ou clique em <strong>+ Novo Evento</strong>.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            if (viewMode === 'table') {
+                renderTableView(filtered, container);
+            } else {
+                renderCardsView(filtered, container);
+            }
+        }
+
+        function renderTableView(list, container) {
+            let html = `
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto table-scroll-container">
+                    <table class="min-w-full divide-y divide-slate-200 text-xs sm:text-sm">
+                        <thead class="bg-catholic-navy text-white">
+                            <tr>
+                                <th class="px-3.5 py-3 text-left font-bold whitespace-nowrap">Data / Hora</th>
+                                <th class="px-3.5 py-3 text-left font-bold">Evento</th>
+                                <th class="px-3.5 py-3 text-left font-bold">Categoria</th>
+                                <th class="px-3.5 py-3 text-left font-bold">Local</th>
+                                <th class="px-3.5 py-3 text-left font-bold">Tarefa</th>
+                                <th class="px-3.5 py-3 text-left font-bold">Responsável</th>
+                                <th class="px-3.5 py-3 text-center font-bold">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200">
+            `;
+
+            list.forEach((ev, idx) => {
+                const rowBg = ev.completed ? 'bg-emerald-50/60' : (idx % 2 === 1 ? 'bg-slate-50/70' : 'bg-white');
+                const badge = getCategoryBadgeColor(ev.category);
+
+                html += `
+                    <tr class="${rowBg} hover:bg-slate-100/80 transition-colors">
+                        <td class="px-3.5 py-3 whitespace-nowrap">
+                            <div class="font-bold text-catholic-navy">${formatDateBR(ev.date)}</div>
+                            ${ev.time ? `<div class="text-xs text-slate-500"><i class="fa-regular fa-clock mr-1"></i>${escapeHtml(ev.time)}</div>` : ''}
+                        </td>
+                        <td class="px-3.5 py-3">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="font-bold ${ev.completed ? 'line-through text-slate-500' : 'text-slate-800'}">${escapeHtml(ev.title)}</span>
+                                ${ev.completed ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">Concluído</span>' : ''}
+                            </div>
+                            ${ev.description ? `<div class="text-xs text-slate-500 mt-0.5">${escapeHtml(ev.description)}</div>` : ''}
+                        </td>
+                        <td class="px-3.5 py-3 whitespace-nowrap">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${badge}">${escapeHtml(ev.category)}</span>
+                        </td>
+                        <td class="px-3.5 py-3 text-slate-600 text-xs">${escapeHtml(ev.location || '—')}</td>
+                        <td class="px-3.5 py-3 text-slate-700 text-xs font-medium">${escapeHtml(ev.task || '—')}</td>
+                        <td class="px-3.5 py-3 text-slate-700 text-xs font-medium">${escapeHtml(ev.respName || '—')}</td>
+                        <td class="px-3.5 py-3 text-center whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1">
+                                <button type="button" onclick="toggleEventCompleted(${ev.id})" title="${ev.completed ? 'Reabrir evento' : 'Marcar como concluído'}" class="p-2 rounded-lg border transition-colors ${ev.completed ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'}">
+                                    <i class="fa-solid fa-check"></i>
+                                </button>
+                                <button type="button" onclick="openNotificationModal(${ev.id})" title="Alerta na tela do dispositivo" class="p-2 rounded-lg bg-amber-50 text-amber-600 hover:bg-amber-100 border border-amber-200">
+                                    <i class="fa-solid fa-bell"></i>
+                                </button>
+                                <button type="button" onclick="openModal(${ev.id})" title="Editar" class="p-2 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                                <button type="button" onclick="askDeleteEvent(${ev.id})" title="Excluir" class="p-2 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += `</tbody></table></div>`;
+            container.innerHTML = html;
+        }
+
+        function renderCardsView(list, container) {
+            let html = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">`;
+
+            list.forEach(ev => {
+                const badge = getCategoryBadgeColor(ev.category);
+                html += `
+                    <article class="bg-white rounded-xl shadow-sm border ${ev.completed ? 'border-emerald-300 bg-emerald-50/30' : 'border-slate-200'} p-4 flex flex-col justify-between border-t-4 ${ev.completed ? 'border-t-emerald-600' : 'border-t-catholic-navy'}">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-2.5">
+                                <span class="font-bold text-catholic-navy text-xs bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">
+                                    <i class="fa-regular fa-calendar mr-1 text-catholic-gold"></i>${formatDateBR(ev.date)}${ev.time ? ` • ${escapeHtml(ev.time)}` : ''}
+                                </span>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${badge}">
+                                    ${escapeHtml(ev.category)}
+                                </span>
+                            </div>
+
+                            <div class="flex items-start justify-between gap-2 mb-1.5">
+                                <h3 class="font-bold text-sm sm:text-base ${ev.completed ? 'line-through text-slate-500' : 'text-slate-800'}">${escapeHtml(ev.title)}</h3>
+                                ${ev.completed ? '<span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">Concluído</span>' : ''}
+                            </div>
+
+                            ${ev.description ? `<p class="text-xs text-slate-600 mb-3">${escapeHtml(ev.description)}</p>` : ''}
+
+                            <div class="space-y-1 text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-100 mb-3">
+                                <div><strong class="text-slate-700">Local:</strong> ${escapeHtml(ev.location || '—')}</div>
+                                <div><strong class="text-slate-700">Tarefa:</strong> ${escapeHtml(ev.task || '—')}</div>
+                                <div><strong class="text-slate-700">Responsável:</strong> ${escapeHtml(ev.respName || '—')}</div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between gap-1.5 border-t border-slate-100 pt-2.5 text-xs">
+                            <button type="button" onclick="toggleEventCompleted(${ev.id})" class="px-2.5 py-1.5 rounded-lg font-semibold flex items-center gap-1 border ${ev.completed ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}">
+                                <i class="fa-solid fa-check"></i> ${ev.completed ? 'Concluído' : 'Concluir'}
+                            </button>
+                            <div class="flex items-center gap-1">
+                                <button type="button" onclick="openNotificationModal(${ev.id})" title="Alerta na tela" class="p-2 rounded-lg bg-amber-50 text-amber-600 border border-amber-200">
+                                    <i class="fa-solid fa-bell"></i>
+                                </button>
+                                <button type="button" onclick="openModal(${ev.id})" title="Editar" class="p-2 rounded-lg bg-slate-100 text-slate-700 border border-slate-300">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                                <button type="button" onclick="askDeleteEvent(${ev.id})" title="Excluir" class="p-2 rounded-lg bg-rose-50 text-rose-600 border border-rose-200">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            });
+
+            html += `</div>`;
+            container.innerHTML = html;
+        }
+
+        function setViewMode(mode) {
+            viewMode = mode;
+            const btnT = document.getElementById('btnViewTable');
+            const btnC = document.getElementById('btnViewCards');
+            if (mode === 'table') {
+                btnT.className = 'px-2.5 py-1 text-xs font-semibold rounded-md shadow-sm bg-catholic-navy text-white transition-all';
+                btnC.className = 'px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-800 transition-all';
+            } else {
+                btnC.className = 'px-2.5 py-1 text-xs font-semibold rounded-md shadow-sm bg-catholic-navy text-white transition-all';
+                btnT.className = 'px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-800 transition-all';
+            }
+            render();
+        }
+
+        // 6. CRUD DE EVENTOS & RECORRÊNCIA
+        function openModal(id = null) {
+            const modal = document.getElementById('eventModal');
+            const titleEl = document.getElementById('modalTitle');
+            const recBox = document.getElementById('recurrenceBox');
+
+            if (id) {
+                const ev = events.find(e => e.id === id);
+                if (!ev) return;
+                titleEl.innerText = "Editar Evento";
+                document.getElementById('eventId').value = ev.id;
+                document.getElementById('evTitle').value = ev.title;
+                document.getElementById('evDate').value = ev.date;
+                document.getElementById('evTime').value = ev.time || '';
+                populateModalCategoryDropdown(ev.category);
+                document.getElementById('evLocation').value = ev.location || '';
+                document.getElementById('evTask').value = ev.task || '';
+                document.getElementById('evRespName').value = ev.respName || '';
+                document.getElementById('evDescription').value = ev.description || '';
+                recBox.classList.add('hidden');
+                renderModalParticipantsChecklist(ev.respName || '');
+            } else {
+                titleEl.innerText = "Novo Evento Pastoral";
+                document.getElementById('eventId').value = '';
+                document.getElementById('evTitle').value = '';
+                document.getElementById('evDate').value = new Date().toISOString().split('T')[0];
+                document.getElementById('evTime').value = '';
+                populateModalCategoryDropdown('PASCOM');
+                document.getElementById('evLocation').value = '';
+                document.getElementById('evTask').value = '';
+                document.getElementById('evRespName').value = '';
+                document.getElementById('evDescription').value = '';
+                document.getElementById('evRecurrence').value = 'none';
+                document.getElementById('evRecurrenceEnd').value = '';
+                recBox.classList.remove('hidden');
+                renderModalParticipantsChecklist('');
+            }
+            modal.classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('eventModal').classList.add('hidden');
+        }
+
+        function populateModalCategoryDropdown(selected) {
+            const sel = document.getElementById('evCategorySelect');
+            const custom = document.getElementById('evCategoryCustom');
+            custom.classList.add('hidden');
+            custom.value = '';
+            sel.innerHTML = availableCategories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('') +
+                `<option value="__NEW__">+ Nova Categoria...</option>`;
+            if (selected && availableCategories.includes(selected)) {
+                sel.value = selected;
+            } else if (selected) {
+                sel.value = '__NEW__';
+                custom.classList.remove('hidden');
+                custom.value = selected;
+            }
+        }
+
+        function handleCategorySelectChange() {
+            const sel = document.getElementById('evCategorySelect');
+            const custom = document.getElementById('evCategoryCustom');
+            custom.classList.toggle('hidden', sel.value !== '__NEW__');
+        }
+
+        function generateRecurrenceDates(startDateStr, freq, endDateStr) {
+            if (freq === 'none' || !endDateStr || endDateStr < startDateStr) return [startDateStr];
+            const dates = [];
+            let current = new Date(startDateStr + 'T12:00:00');
+            const end = new Date(endDateStr + 'T12:00:00');
+            const originalDay = current.getDate();
+            let safety = 0;
+
+            while (current <= end && safety < 120) {
+                dates.push(current.toISOString().split('T')[0]);
+                if (freq === 'weekly') {
+                    current.setDate(current.getDate() + 7);
+                } else if (freq === 'biweekly') {
+                    current.setDate(current.getDate() + 14);
+                } else if (freq === 'monthly') {
+                    current.setMonth(current.getMonth() + 1);
+                    if (current.getDate() !== originalDay) {
+                        current.setDate(0);
+                    }
+                }
+                safety++;
+            }
+            return dates;
+        }
+
+        function saveEvent(e) {
+            e.preventDefault();
+            const idVal = document.getElementById('eventId').value;
+            const title = document.getElementById('evTitle').value.trim();
+            const date = document.getElementById('evDate').value;
+            const time = document.getElementById('evTime').value;
+            const catSel = document.getElementById('evCategorySelect').value;
+            const category = catSel === '__NEW__' ? (document.getElementById('evCategoryCustom').value.trim() || 'Geral') : catSel;
+            const location = document.getElementById('evLocation').value.trim();
+            const task = document.getElementById('evTask').value.trim();
+            const respName = document.getElementById('evRespName').value.trim();
+            const description = document.getElementById('evDescription').value.trim();
+
+            if (idVal) {
+                const numericId = Number(idVal) || idVal;
+                const idx = events.findIndex(ev => ev.id === numericId);
+                if (idx !== -1) {
+                    const updated = { ...events[idx], title, date, time, category, location, task, respName, description };
+                    events[idx] = updated;
+                    if (window.saveEventToCloud) window.saveEventToCloud(updated);
+                }
+                showToastNotification("Evento atualizado!");
+            } else {
+                const freq = document.getElementById('evRecurrence').value;
+                const endStr = document.getElementById('evRecurrenceEnd').value;
+                const dates = generateRecurrenceDates(date, freq, endStr);
+                const baseId = Date.now();
+
+                dates.forEach((dStr, i) => {
+                    const newEv = {
+                        id: baseId + i,
+                        date: dStr,
+                        time,
+                        title,
+                        category,
+                        location,
+                        task,
+                        respName,
+                        description,
+                        completed: false
+                    };
+                    events.push(newEv);
+                    if (window.saveEventToCloud) window.saveEventToCloud(newEv);
+                });
+                showToastNotification(dates.length > 1 ? `${dates.length} eventos recorrentes criados!` : "Evento salvo!");
+            }
+
+            saveEventsLocalOnly();
+            syncCategoriesFromEvents();
+            render();
+            closeModal();
+        }
+
+        function toggleEventCompleted(id) {
+            const idx = events.findIndex(e => e.id === id);
+            if (idx === -1) return;
+            events[idx].completed = !events[idx].completed;
+            saveEventsLocalOnly();
+            if (window.saveEventToCloud) window.saveEventToCloud(events[idx]);
+            render();
+            showToastNotification(events[idx].completed ? "Evento marcado como concluído!" : "Evento reaberto.");
+        }
+
+        function askDeleteEvent(id) {
+            openConfirmModal("Excluir Evento", "Tem certeza que deseja excluir este evento da agenda?", () => {
+                events = events.filter(e => e.id !== id);
+                saveEventsLocalOnly();
+                if (window.deleteEventFromCloud) window.deleteEventFromCloud(id);
+                render();
+                showToastNotification("Evento excluído.");
+            });
+        }
+
+        function askResetData() {
+            toggleExportMenu();
+            openConfirmModal("Restaurar Agenda Padrão", "Deseja restaurar os eventos de exemplo iniciais?", () => {
+                events = [...initialEvents];
+                saveEventsLocalOnly();
+                syncCategoriesFromEvents();
+                if (window.resetCloudData) window.resetCloudData(events);
+                render();
+                showToastNotification("Agenda padrão restaurada!");
+            });
+        }
+
+        // 7. GERENCIAMENTO DE EQUIPE / PARTICIPANTES
+        function openParticipantsModal() {
+            renderParticipantsManagerList();
+            document.getElementById('participantsModal').classList.remove('hidden');
+        }
+
+        function closeParticipantsModal() {
+            document.getElementById('participantsModal').classList.add('hidden');
+            const currentResp = document.getElementById('evRespName')?.value || '';
+            renderModalParticipantsChecklist(currentResp);
+        }
+
+        function addParticipant(e) {
+            e.preventDefault();
+            const name = document.getElementById('newPartName').value.trim();
+            if (!name) return;
+            const role = document.getElementById('newPartRole').value.trim();
+            const phone = document.getElementById('newPartPhone').value.trim();
+            participants.push({ id: 'p_' + Date.now(), name, role, phone });
+            saveParticipantsLocal();
+            document.getElementById('newPartName').value = '';
+            document.getElementById('newPartRole').value = '';
+            document.getElementById('newPartPhone').value = '';
+            renderParticipantsManagerList();
+            showToastNotification("Agente adicionado à equipe!");
+        }
+
+        function removeParticipant(partId) {
+            participants = participants.filter(p => p.id !== partId);
+            saveParticipantsLocal();
+            renderParticipantsManagerList();
+        }
+
+        function renderParticipantsManagerList() {
+            const box = document.getElementById('participantsListContainer');
+            if (participants.length === 0) {
+                box.innerHTML = '<p class="text-slate-400 text-center py-3">Nenhum agente cadastrado.</p>';
+                return;
+            }
+            box.innerHTML = participants.map(p => `
+                <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-lg border border-slate-200">
+                    <div>
+                        <p class="font-bold text-slate-800">${escapeHtml(p.name)}</p>
+                        <p class="text-[11px] text-slate-500">${escapeHtml(p.role || 'Agente PASCOM')} ${p.phone ? '• ' + escapeHtml(p.phone) : ''}</p>
+                    </div>
+                    <button type="button" onclick="removeParticipant('${p.id}')" class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-md">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function renderModalParticipantsChecklist(currentRespStr) {
+            const box = document.getElementById('modalParticipantsChecklist');
+            if (!box) return;
+            const selectedNames = currentRespStr.split(',').map(s => s.trim()).filter(Boolean);
+            box.innerHTML = participants.map(p => {
+                const isSelected = selectedNames.includes(p.name);
+                return `
+                    <button type="button" onclick="toggleParticipantSelection('${escapeHtml(p.name)}')" class="px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${isSelected ? 'bg-catholic-navy text-white border-catholic-navy' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'}">
+                        ${isSelected ? '<i class="fa-solid fa-check mr-1"></i>' : '+ '}${escapeHtml(p.name)}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function toggleParticipantSelection(name) {
+            const input = document.getElementById('evRespName');
+            const list = input.value.split(',').map(s => s.trim()).filter(Boolean);
+            const idx = list.indexOf(name);
+            if (idx !== -1) list.splice(idx, 1);
+            else list.push(name);
+            input.value = list.join(', ');
+            renderModalParticipantsChecklist(input.value);
+        }
+
+        // 8. NOTIFICAÇÃO DIRETA NA TELA DO DISPOSITIVO (SEM WHATSAPP)
+        function openNotificationModal(id) {
+            const ev = events.find(e => e.id === id);
+            if (!ev) return;
+            currentNotificationEventId = id;
+            document.getElementById('notifEventTitle').innerText = ev.title;
+            document.getElementById('notifEventDate').innerText = `${formatDateBR(ev.date)}${ev.time ? ' às ' + ev.time : ''} • ${ev.location || 'Local a definir'}`;
+            document.getElementById('notifEventResp').innerText = `Responsável: ${ev.respName || 'Equipe PASCOM'}`;
+            document.getElementById('notificationModal').classList.remove('hidden');
+        }
+
+        function closeNotificationModal() {
+            document.getElementById('notificationModal').classList.add('hidden');
+            currentNotificationEventId = null;
+        }
+
+        async function triggerDeviceNotification() {
+            const ev = events.find(e => e.id === currentNotificationEventId);
+            if (!ev) return;
+
+            const lead = document.getElementById('notifLeadTime').value;
+            const labels = {
+                now: 'Agora',
+                '15m': '15 minutos antes',
+                '1h': '1 hora antes',
+                '1d': '1 dia antes',
+                '2d': '2 dias antes'
+            };
+
+            const title = `Agenda PASCOM: ${ev.title}`;
+            const body = `${formatDateBR(ev.date)}${ev.time ? ' às ' + ev.time : ''} • ${ev.location || ''} (${ev.respName || 'PASCOM'})`;
+
+            if ('Notification' in window) {
+                let perm = Notification.permission;
+                if (perm !== 'granted') {
+                    perm = await Notification.requestPermission();
+                }
+                if (perm === 'granted') {
+                    new Notification(title, { body, icon: icon192 || undefined });
+                    showToastNotification(`Alerta exibido na tela! (${labels[lead]})`);
+                } else {
+                    showToastNotification(`Lembrete registrado (${labels[lead]}). Ative notificações no navegador para pop-ups.`);
+                }
+            } else {
+                showToastNotification(`Lembrete configurado (${labels[lead]}).`);
+            }
+
+            closeNotificationModal();
+        }
+
+        // 9. IMPORTAÇÃO DE PLANILHAS EXCEL / CSV / JSON
+        function openImportModal() {
+            pendingImportedEvents = [];
+            document.getElementById('importFileInput').value = '';
+            document.getElementById('importPreviewBox').classList.add('hidden');
+            document.getElementById('importModal').classList.remove('hidden');
+        }
+
+        function closeImportModal() {
+            document.getElementById('importModal').classList.add('hidden');
+        }
+
+        function downloadImportTemplateCSV() {
+            const csv = "\uFEFFData;Hora;Evento;Categoria;Local;Tarefa;Responsavel;Descricao\n" +
+                "15/08/2027;19:00;Missa da Assunção de Nossa Senhora;Liturgia;Igreja Matriz;Fotografia e Transmissão;Equipe de Fotografia;Chegar 30 minutos antes\n";
+            downloadFile(csv, 'Modelo_Importacao_Agenda_PASCOM.csv', 'text/csv;charset=utf-8;');
+        }
+
+        function normalizeImportedDate(val) {
+            if (!val) return '';
+            if (val instanceof Date && !isNaN(val)) {
+                return val.toISOString().split('T')[0];
+            }
+            const str = String(val).trim();
+            if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+            const br = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+            if (br) {
+                return `${br[3]}-${br[2].padStart(2, '0')}-${br[1].padStart(2, '0')}`;
+            }
+            return '';
+        }
+
+        function handleImportFile(e) {
+            const file = e.target.files?.[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            if (file.name.toLowerCase().endsWith('.json')) {
+                reader.onload = (evt) => {
+                    try {
+                        const arr = JSON.parse(evt.target.result);
+                        if (Array.isArray(arr)) {
+                            pendingImportedEvents = arr.filter(item => item.title && item.date).map((item, idx) => ({
+                                id: Date.now() + idx,
+                                date: normalizeImportedDate(item.date) || item.date,
+                                time: item.time || '',
+                                title: String(item.title).trim(),
+                                category: item.category || 'PASCOM',
+                                location: item.location || '',
+                                task: item.task || '',
+                                respName: item.respName || '',
+                                description: item.description || '',
+                                completed: Boolean(item.completed)
+                            }));
+                            showImportSummary();
+                        }
+                    } catch (err) {
+                        showToastNotification("Arquivo JSON inválido.");
+                    }
+                };
+                reader.readAsText(file);
+            } else {
+                reader.onload = (evt) => {
+                    try {
+                        const data = new Uint8Array(evt.target.result);
+                        const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+                        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                        const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+                        pendingImportedEvents = rows.map((r, idx) => {
+                            const norm = {};
+                            Object.keys(r).forEach(k => {
+                                norm[k.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim()] = r[k];
+                            });
+                            const dateStr = normalizeImportedDate(norm.data);
+                            const titleStr = String(norm.evento || norm.titulo || '').trim();
+                            if (!dateStr || !titleStr) return null;
+                            return {
+                                id: Date.now() + idx,
+                                date: dateStr,
+                                time: String(norm.hora || '').trim(),
+                                title: titleStr,
+                                category: String(norm.categoria || norm.dimensao || 'PASCOM').trim(),
+                                location: String(norm.local || '').trim(),
+                                task: String(norm.tarefa || '').trim(),
+                                respName: String(norm.responsavel || norm.responsaveis || '').trim(),
+                                description: String(norm.descricao || norm.observacoes || '').trim(),
+                                completed: false
+                            };
+                        }).filter(Boolean);
+
+                        showImportSummary();
+                    } catch (err) {
+                        showToastNotification("Erro ao ler a planilha. Verifique o formato.");
+                    }
+                };
+                reader.readAsArrayBuffer(file);
+            }
+        }
+
+        function showImportSummary() {
+            const box = document.getElementById('importPreviewBox');
+            const summary = document.getElementById('importPreviewSummary');
+            if (pendingImportedEvents.length === 0) {
+                summary.innerText = "Nenhum evento válido encontrado. Verifique se as colunas 'Data' e 'Evento' estão preenchidas.";
+            } else {
+                summary.innerText = `${pendingImportedEvents.length} evento(s) pronto(s) para importar!`;
+            }
+            box.classList.remove('hidden');
+        }
+
+        function confirmImportEvents() {
+            if (pendingImportedEvents.length === 0) return;
+            pendingImportedEvents.forEach(ev => {
+                events.push(ev);
+                if (window.saveEventToCloud) window.saveEventToCloud(ev);
+            });
+            saveEventsLocalOnly();
+            syncCategoriesFromEvents();
+            render();
+            closeImportModal();
+            showToastNotification(`${pendingImportedEvents.length} evento(s) importado(s)!`);
+        }
+
+        // 10. EXCLUIR EVENTOS CONCLUÍDOS COM SELETOR E CONFIRMAÇÃO
+        function openDeleteCompletedModal() {
+            document.getElementById('selectAllCompletedChk').checked = true;
+            document.getElementById('includePastDatesChk').checked = false;
+            document.getElementById('deleteCompletedConfirmBox').classList.add('hidden');
+            document.getElementById('deleteCompletedActionsRow').classList.remove('hidden');
+            renderCompletedSelectorList();
+            document.getElementById('deleteCompletedModal').classList.remove('hidden');
+        }
+
+        function closeDeleteCompletedModal() {
+            document.getElementById('deleteCompletedModal').classList.add('hidden');
+        }
+
+        function renderCompletedSelectorList() {
+            const includePast = document.getElementById('includePastDatesChk').checked;
+            const todayStr = new Date().toISOString().split('T')[0];
+            const candidates = events.filter(ev => ev.completed || (includePast && ev.date < todayStr));
+            const listBox = document.getElementById('completedSelectorList');
+
+            if (candidates.length === 0) {
+                listBox.innerHTML = `<p class="p-4 text-center text-slate-500">Nenhum evento concluído disponível para exclusão.</p>`;
+                return;
+            }
+
+            const checkAll = document.getElementById('selectAllCompletedChk').checked;
+            listBox.innerHTML = candidates.map(ev => `
+                <label class="flex items-center justify-between gap-2 p-2.5 hover:bg-slate-50 cursor-pointer">
+                    <div class="flex items-center gap-2.5">
+                        <input type="checkbox" class="completed-item-chk rounded text-rose-600" value="${ev.id}" ${checkAll ? 'checked' : ''}>
+                        <div>
+                            <p class="font-bold text-slate-800">${escapeHtml(ev.title)}</p>
+                            <p class="text-[11px] text-slate-500">${formatDateBR(ev.date)} • ${escapeHtml(ev.category)}</p>
+                        </div>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${ev.completed ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">
+                        ${ev.completed ? 'Concluído' : 'Data passada'}
+                    </span>
+                </label>
+            `).join('');
+        }
+
+        function toggleSelectAllCompleted(checked) {
+            document.querySelectorAll('.completed-item-chk').forEach(chk => {
+                chk.checked = checked;
+            });
+        }
+
+        function getSelectedCompletedIds() {
+            return Array.from(document.querySelectorAll('.completed-item-chk:checked'))
+                .map(chk => Number(chk.value) || chk.value);
+        }
+
+        function requestDeleteCompletedConfirm() {
+            const ids = getSelectedCompletedIds();
+            if (ids.length === 0) {
+                showToastNotification("Selecione ao menos um evento para excluir.");
+                return;
+            }
+            document.getElementById('deleteCompletedConfirmText').innerText =
+                `Confirma a exclusão permanente de ${ids.length} evento(s) selecionado(s)?`;
+            document.getElementById('deleteCompletedActionsRow').classList.add('hidden');
+            document.getElementById('deleteCompletedConfirmBox').classList.remove('hidden');
+        }
+
+        function cancelDeleteCompletedConfirm() {
+            document.getElementById('deleteCompletedConfirmBox').classList.add('hidden');
+            document.getElementById('deleteCompletedActionsRow').classList.remove('hidden');
+        }
+
+        function executeDeleteSelectedCompleted() {
+            const ids = getSelectedCompletedIds();
+            events = events.filter(ev => !ids.includes(ev.id));
+            ids.forEach(id => {
+                if (window.deleteEventFromCloud) window.deleteEventFromCloud(id);
+            });
+            saveEventsLocalOnly();
+            render();
+            closeDeleteCompletedModal();
+            showToastNotification(`${ids.length} evento(s) excluído(s)!`);
+        }
+
+        // 11. EXPORTAÇÃO CSV / JSON E UTILITÁRIOS
+        function toggleExportMenu() {
+            document.getElementById('exportDropdown').classList.toggle('hidden');
+        }
+
+        window.addEventListener('click', (e) => {
+            const dd = document.getElementById('exportDropdown');
+            if (dd && !e.target.closest('.relative')) {
+                dd.classList.add('hidden');
+            }
+        });
+
+        function exportCSV() {
+            toggleExportMenu();
+            const list = getFilteredEvents();
+            let csv = "\uFEFFData;Hora;Evento;Categoria;Local;Tarefa;Responsavel;Status;Descricao\n";
+            list.forEach(ev => {
+                csv += `"${formatDateBR(ev.date)}";"${ev.time || ''}";"${ev.title}";"${ev.category}";"${ev.location || ''}";"${ev.task || ''}";"${ev.respName || ''}";"${ev.completed ? 'Concluído' : 'Pendente'}";"${ev.description || ''}"\n`;
+            });
+            downloadFile(csv, 'Agenda_PASCOM.csv', 'text/csv;charset=utf-8;');
+        }
+
+        function exportJSON() {
+            toggleExportMenu();
+            downloadFile(JSON.stringify(events, null, 2), 'Agenda_PASCOM_Backup.json', 'application/json');
+        }
+
+        function downloadFile(content, fileName, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function getCategoryBadgeColor(cat) {
+            switch (cat) {
+                case 'Liturgia': return 'bg-purple-100 text-purple-800 border border-purple-200';
+                case 'Arquidiocese': return 'bg-blue-100 text-blue-800 border border-blue-200';
+                case 'Catequese': return 'bg-emerald-100 text-emerald-800 border border-emerald-200';
+                case 'ECC / Família': return 'bg-rose-100 text-rose-800 border border-rose-200';
+                case 'RCC': return 'bg-amber-100 text-amber-800 border border-amber-200';
+                case 'CNBB': return 'bg-indigo-100 text-indigo-800 border border-indigo-200';
+                case 'PASCOM': return 'bg-cyan-100 text-cyan-800 border border-cyan-200';
+                default: return 'bg-slate-100 text-slate-800 border border-slate-200';
+            }
+        }
+
+        function formatDateBR(dateStr) {
+            if (!dateStr) return '—';
+            const parts = dateStr.split('-');
+            return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : dateStr;
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // Modal de confirmação customizado (sem window.confirm)
+        let pendingConfirmCallback = null;
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirmModalTitle').innerText = title;
+            document.getElementById('confirmModalMessage').innerText = message;
+            pendingConfirmCallback = onConfirm;
+            document.getElementById('confirmModalAcceptBtn').onclick = () => {
+                const cb = pendingConfirmCallback;
+                closeConfirmModal();
+                if (cb) cb();
+            };
+            document.getElementById('confirmActionModal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirmActionModal').classList.add('hidden');
+            pendingConfirmCallback = null;
+        }
+
+        let toastTimer = null;
+        function showToastNotification(msg) {
+            const toast = document.getElementById('toastBanner');
+            document.getElementById('toastMessage').innerText = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
+        }
+
+        window.onload = loadInitialState;
+    </script>
+</body>
+</html>
