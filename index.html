@@ -141,6 +141,9 @@
                         <button type="button" onclick="downloadGitHubPwaBundle()" class="w-full text-left px-4 py-2.5 hover:bg-slate-100 flex items-center gap-2 font-semibold text-catholic-navy">
                             <i class="fa-brands fa-github text-slate-800 w-4"></i> Baixar 3 Arquivos (GitHub)
                         </button>
+                        <button type="button" onclick="openCloudConfigModal()" class="w-full text-left px-4 py-2.5 hover:bg-slate-100 flex items-center gap-2 font-semibold text-emerald-700">
+                            <i class="fa-solid fa-cloud-arrow-up text-emerald-600 w-4"></i> Configurar Nuvem
+                        </button>
                         <hr class="my-1 border-slate-100">
                         <button type="button" onclick="askResetData()" class="w-full text-left px-4 py-2.5 hover:bg-red-50 text-red-600 flex items-center gap-2">
                             <i class="fa-solid fa-rotate-left w-4"></i> Restaurar Agenda Padrão
@@ -540,6 +543,48 @@
         </div>
     </div>
 
+    <!-- MODAL DE CONFIGURAÇÃO DA NUVEM (FIREBASE) -->
+    <div id="cloudConfigModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200">
+            <div class="bg-catholic-navy px-5 py-3.5 text-white flex justify-between items-center border-b-2 border-catholic-gold">
+                <h3 class="font-bold text-base flex items-center gap-2"><i class="fa-solid fa-cloud text-emerald-400"></i> Sincronização em Nuvem (Multi-Celular)</h3>
+                <button type="button" onclick="closeCloudConfigModal()" class="text-slate-300 hover:text-white text-xl">&times;</button>
+            </div>
+            <div class="p-5 space-y-3.5 text-xs text-slate-700 leading-relaxed max-h-[82vh] overflow-y-auto">
+                <div class="bg-amber-50 border border-amber-200 rounded-lg p-3 text-amber-950">
+                    <p class="font-bold"><i class="fa-solid fa-circle-info mr-1"></i> Por que não replicou no outro celular?</p>
+                    <p class="mt-1">Ao publicar no GitHub Pages, o app precisa de uma chave gratuita do <strong>Firebase Firestore</strong> para compartilhar os dados entre vários celulares.</p>
+                </div>
+
+                <div class="space-y-1">
+                    <p class="font-bold text-catholic-navy">Como ativar grátis em 3 minutos:</p>
+                    <ol class="list-decimal pl-5 space-y-1">
+                        <li>Acesse <strong>console.firebase.google.com</strong> e crie um projeto gratuito.</li>
+                        <li>Vá em <strong>Criação &rarr; Firestore Database</strong> &rarr; <strong>Criar banco de dados</strong> (modo de teste) e em <strong>Authentication</strong> ative o login <strong>Anônimo</strong>.</li>
+                        <li>Em <strong>Configurações do Projeto</strong>, adicione um app Web (<code>&lt;/&gt;</code>) e cole abaixo o bloco <code>firebaseConfig</code> (ou JSON):</li>
+                    </ol>
+                </div>
+
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Configuração do Firebase (JSON ou objeto JS)</label>
+                    <textarea id="cloudConfigInput" rows="6" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "...", "storageBucket": "...", "messagingSenderId": "...", "appId": "..."}' class="w-full p-2.5 border border-slate-300 rounded-lg font-mono text-[11px] focus:ring-2 focus:ring-catholic-navy outline-none"></textarea>
+                </div>
+
+                <div class="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="clearCustomCloudConfig()" class="px-3 py-1.5 text-rose-600 hover:bg-rose-50 rounded-lg font-semibold">
+                        Remover Chave
+                    </button>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="closeCloudConfigModal()" class="px-4 py-2 border border-slate-300 rounded-lg text-slate-700 font-medium">Cancelar</button>
+                        <button type="button" onclick="saveCustomCloudConfig()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg shadow">
+                            Salvar e Conectar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- TOAST DE FEEDBACK VISUAL -->
     <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 bg-catholic-navy text-white px-4 py-3 rounded-xl shadow-xl border border-catholic-gold text-xs font-semibold flex items-center gap-2.5 max-w-xs">
         <i class="fa-solid fa-circle-check text-catholic-gold text-base"></i>
@@ -559,9 +604,25 @@
         import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, collection, onSnapshot, doc, setDoc, deleteDoc, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
+        // Cole aqui sua configuração do Firebase se quiser deixar fixa no GitHub para todos os celulares:
+        const EMBEDDED_FIREBASE_CONFIG = null;
+
+        function resolveFirebaseConfig() {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                try { return JSON.parse(__firebase_config); } catch (e) {}
+            }
+            if (EMBEDDED_FIREBASE_CONFIG && EMBEDDED_FIREBASE_CONFIG.apiKey) {
+                return EMBEDDED_FIREBASE_CONFIG;
+            }
+            try {
+                const saved = localStorage.getItem('pascom_custom_firebase_config');
+                if (saved) return JSON.parse(saved);
+            } catch (e) {}
+            return null;
+        }
+
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'pascom-agenda-oficial';
-        const hasValidFirebaseConfig = typeof __firebase_config !== 'undefined' && __firebase_config;
-        const firebaseConfig = hasValidFirebaseConfig ? JSON.parse(__firebase_config) : null;
+        const firebaseConfig = resolveFirebaseConfig();
 
         function updateConnectionStatusUI(isCloudConnected) {
             const badge = document.getElementById('syncBadge');
@@ -570,26 +631,27 @@
 
             if (browserOnline && isCloudConnected) {
                 badge.className = "text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center gap-1";
-                badge.innerHTML = `<i class="fa-solid fa-wifi text-emerald-400"></i> On line`;
+                badge.innerHTML = `<i class="fa-solid fa-cloud-check text-emerald-400"></i> Nuvem Ativa`;
             } else if (browserOnline) {
-                badge.className = "text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center gap-1";
-                badge.innerHTML = `<i class="fa-solid fa-wifi text-emerald-400"></i> On line`;
+                badge.className = "text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 flex items-center gap-1 cursor-pointer";
+                badge.title = "Clique em Mais > Configurar Nuvem para sincronizar entre celulares";
+                badge.innerHTML = `<i class="fa-solid fa-mobile-screen text-amber-400"></i> Local`;
             } else {
-                badge.className = "text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 flex items-center gap-1";
-                badge.innerHTML = `<i class="fa-solid fa-plane text-amber-400"></i> Offline`;
+                badge.className = "text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/30 flex items-center gap-1";
+                badge.innerHTML = `<i class="fa-solid fa-plane text-rose-400"></i> Offline`;
             }
         }
 
-        window.addEventListener('online', () => updateConnectionStatusUI(true));
+        window.addEventListener('online', () => updateConnectionStatusUI(Boolean(window.__cloudActive)));
         window.addEventListener('offline', () => updateConnectionStatusUI(false));
 
-        if (firebaseConfig) {
+        if (firebaseConfig && firebaseConfig.apiKey) {
             try {
                 const app = initializeApp(firebaseConfig);
                 const auth = getAuth(app);
                 const db = getFirestore(app);
                 const eventsCollectionRef = collection(db, 'artifacts', appId, 'public', 'data', 'events_pascom');
-                const legacyCollectionRef = collection(db, 'artifacts', appId, 'public', 'data', 'events_2027');
+                const participantsCollectionRef = collection(db, 'artifacts', appId, 'public', 'data', 'participants_pascom');
 
                 const initAuth = async () => {
                     if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
@@ -602,28 +664,13 @@
                 initAuth().then(() => {
                     onAuthStateChanged(auth, (user) => {
                         if (!user) return;
+                        window.__cloudActive = true;
                         updateConnectionStatusUI(true);
 
                         onSnapshot(eventsCollectionRef, async (snapshot) => {
                             if (snapshot.empty) {
-                                let migratedEvents = [];
-                                try {
-                                    const legacySnap = await getDocs(legacyCollectionRef);
-                                    if (!legacySnap.empty) {
-                                        migratedEvents = legacySnap.docs.map(d => ({
-                                            id: d.id.startsWith('ev_') ? (Number(d.id.replace('ev_', '')) || d.id) : d.id,
-                                            completed: false,
-                                            ...d.data()
-                                        }));
-                                    }
-                                } catch (e) {}
-
-                                const listToUpload = migratedEvents.length > 0
-                                    ? migratedEvents
-                                    : (window.getLocalEventsList ? window.getLocalEventsList() : []);
-
+                                const listToUpload = window.getLocalEventsList ? window.getLocalEventsList() : [];
                                 if (listToUpload.length > 0) {
-                                    if (window.applyCloudEvents) window.applyCloudEvents(listToUpload);
                                     const batch = writeBatch(db);
                                     listToUpload.forEach(ev => {
                                         batch.set(doc(eventsCollectionRef, `ev_${ev.id}`), ev);
@@ -640,12 +687,22 @@
                                     window.applyCloudEvents(cloudEvents);
                                 }
                             }
+                            window.__cloudActive = true;
                             updateConnectionStatusUI(true);
                         }, () => {
+                            window.__cloudActive = false;
                             updateConnectionStatusUI(false);
                         });
+
+                        onSnapshot(participantsCollectionRef, async (snapshot) => {
+                            if (!snapshot.empty && window.applyCloudParticipants) {
+                                const cloudParts = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                                window.applyCloudParticipants(cloudParts);
+                            }
+                        }, () => {});
                     });
                 }).catch(() => {
+                    window.__cloudActive = false;
                     updateConnectionStatusUI(false);
                 });
 
@@ -663,6 +720,20 @@
                     } catch (e) {}
                 };
 
+                window.saveParticipantToCloud = async function(partData) {
+                    if (!auth.currentUser) return;
+                    try {
+                        await setDoc(doc(participantsCollectionRef, String(partData.id)), partData);
+                    } catch (e) {}
+                };
+
+                window.deleteParticipantFromCloud = async function(partId) {
+                    if (!auth.currentUser) return;
+                    try {
+                        await deleteDoc(doc(participantsCollectionRef, String(partId)));
+                    } catch (e) {}
+                };
+
                 window.resetCloudData = async function(defaultList) {
                     if (!auth.currentUser) return;
                     try {
@@ -674,9 +745,11 @@
                     } catch (e) {}
                 };
             } catch (err) {
+                window.__cloudActive = false;
                 updateConnectionStatusUI(false);
             }
         } else {
+            window.__cloudActive = false;
             updateConnectionStatusUI(false);
         }
     </script>
@@ -813,22 +886,74 @@
             render();
         };
 
+        window.applyCloudParticipants = function(cloudParts) {
+            if (!Array.isArray(cloudParts)) return;
+            participants = cloudParts;
+            saveParticipantsLocal();
+            renderParticipantsManagerList();
+        };
+
+        function openCloudConfigModal() {
+            toggleExportMenu();
+            const saved = localStorage.getItem('pascom_custom_firebase_config') || '';
+            document.getElementById('cloudConfigInput').value = saved;
+            document.getElementById('cloudConfigModal').classList.remove('hidden');
+        }
+
+        function closeCloudConfigModal() {
+            document.getElementById('cloudConfigModal').classList.add('hidden');
+        }
+
+        function parseFirebaseConfigInput(rawText) {
+            const trimmed = rawText.trim();
+            if (!trimmed) return null;
+            try {
+                return JSON.parse(trimmed);
+            } catch (e) {
+                const objMatch = trimmed.match(/\{[\s\S]*\}/);
+                if (!objMatch) return null;
+                const jsonNormalized = objMatch[0]
+                    .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+                    .replace(/'/g, '"')
+                    .replace(/,\s*}/g, '}');
+                return JSON.parse(jsonNormalized);
+            }
+        }
+
+        function saveCustomCloudConfig() {
+            const raw = document.getElementById('cloudConfigInput').value;
+            try {
+                const parsed = parseFirebaseConfigInput(raw);
+                if (!parsed || !parsed.apiKey || !parsed.projectId) {
+                    showToastNotification("Cole um firebaseConfig válido contendo apiKey e projectId.");
+                    return;
+                }
+                localStorage.setItem('pascom_custom_firebase_config', JSON.stringify(parsed));
+                closeCloudConfigModal();
+                showToastNotification("Configuração salva! Recarregando para conectar...");
+                setTimeout(() => window.location.reload(), 900);
+            } catch (err) {
+                showToastNotification("Formato inválido. Cole o bloco { apiKey: ..., projectId: ... }.");
+            }
+        }
+
+        function clearCustomCloudConfig() {
+            localStorage.removeItem('pascom_custom_firebase_config');
+            document.getElementById('cloudConfigInput').value = '';
+            closeCloudConfigModal();
+            showToastNotification("Chave removida. Recarregando em modo local...");
+            setTimeout(() => window.location.reload(), 900);
+        }
+
         function loadInitialState() {
             try {
-                const savedEv = localStorage.getItem(STORAGE_EVENTS_KEY);
-                if (savedEv) {
-                    const parsed = JSON.parse(savedEv);
+                const saved = localStorage.getItem(STORAGE_EVENTS_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
                     events = Array.isArray(parsed) && parsed.length > 0 ? parsed : [...initialEvents];
                 } else {
-                    const legacyEv = localStorage.getItem('pastoral_events_2027');
-                    if (legacyEv) {
-                        const parsedLegacy = JSON.parse(legacyEv);
-                        events = Array.isArray(parsedLegacy) && parsedLegacy.length > 0
-                            ? parsedLegacy.map(ev => ({ completed: false, ...ev }))
-                            : [...initialEvents];
-                    } else {
-                        events = [...initialEvents];
-                    }
+                    const legacy = localStorage.getItem('pastoral_events_2027');
+                    events = legacy ? JSON.parse(legacy) : [...initialEvents];
                 }
             } catch (e) {
                 events = [...initialEvents];
@@ -1407,8 +1532,10 @@ self.addEventListener('fetch', (event) => {
             if (!name) return;
             const role = document.getElementById('newPartRole').value.trim();
             const phone = document.getElementById('newPartPhone').value.trim();
-            participants.push({ id: 'p_' + Date.now(), name, role, phone });
+            const newPart = { id: 'p_' + Date.now(), name, role, phone };
+            participants.push(newPart);
             saveParticipantsLocal();
+            if (window.saveParticipantToCloud) window.saveParticipantToCloud(newPart);
             document.getElementById('newPartName').value = '';
             document.getElementById('newPartRole').value = '';
             document.getElementById('newPartPhone').value = '';
@@ -1419,6 +1546,7 @@ self.addEventListener('fetch', (event) => {
         function removeParticipant(partId) {
             participants = participants.filter(p => p.id !== partId);
             saveParticipantsLocal();
+            if (window.deleteParticipantFromCloud) window.deleteParticipantFromCloud(partId);
             renderParticipantsManagerList();
         }
 
