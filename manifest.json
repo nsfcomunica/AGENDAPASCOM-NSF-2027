@@ -11,15 +11,15 @@
   "theme_color": "#1B365D",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='102' fill='%231B365D'/%3E%3Crect x='14' y='14' width='484' height='484' rx='90' fill='none' stroke='%23D4AF37' stroke-width='18'/%3E%3Ccircle cx='256' cy='215' r='110' fill='%23D4AF37'/%3E%3Crect x='244' y='155' width='24' height='120' fill='%231B365D'/%3E%3Crect x='212' y='185' width='88' height='24' fill='%231B365D'/%3E%3Ctext x='256' y='405' font-family='sans-serif' font-size='66' font-weight='bold' fill='%23FFFFFF' text-anchor='middle'%3EPASCOM%3C/text%3E%3C/svg%3E",
+      "src": "./icon-192.png",
       "sizes": "192x192",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='102' fill='%231B365D'/%3E%3Crect x='14' y='14' width='484' height='484' rx='90' fill='none' stroke='%23D4AF37' stroke-width='18'/%3E%3Ccircle cx='256' cy='215' r='110' fill='%23D4AF37'/%3E%3Crect x='244' y='155' width='24' height='120' fill='%231B365D'/%3E%3Crect x='212' y='185' width='88' height='24' fill='%231B365D'/%3E%3Ctext x='256' y='405' font-family='sans-serif' font-size='66' font-weight='bold' fill='%23FFFFFF' text-anchor='middle'%3EPASCOM%3C/text%3E%3C/svg%3E",
+      "src": "./icon-512.png",
       "sizes": "512x512",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]
