@@ -817,8 +817,20 @@ self.addEventListener('notificationclick', (event) => {
          */
         async function setupSharedCloudFallback() {
             const NTFY_TOPIC = 'pascom-nsf-agenda-2027-ops-v2';
+            const KVDB_BUCKET = 'PascomAgendaNsf2027SyncKeyV1';
+            const KVDB_STATE_URL = `https://kvdb.io/${KVDB_BUCKET}/agenda_state`;
             const DELETED_IDS_KEY = 'pascom_deleted_ids_v2';
             const APPLIED_OPS_KEY = 'pascom_applied_ops_v2';
+
+            const fetchWithTimeout = async (url, options = {}, timeoutMs = 6000) => {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), timeoutMs);
+                try {
+                    return await fetch(url, { ...options, signal: controller.signal });
+                } finally {
+                    clearTimeout(timer);
+                }
+            };
 
             const getDeletedIds = () => {
                 try {
@@ -941,15 +953,26 @@ self.addEventListener('notificationclick', (event) => {
 
                 let publishedOk = false;
 
-                const fetchWithTimeout = async (url, options = {}, timeoutMs = 6000) => {
-                    const controller = new AbortController();
-                    const timer = setTimeout(() => controller.abort(), timeoutMs);
-                    try {
-                        return await fetch(url, { ...options, signal: controller.signal });
-                    } finally {
-                        clearTimeout(timer);
+                const currentEvents = window.getLocalEventsList ? window.getLocalEventsList() : [];
+                const currentParts = window.getLocalParticipantsList ? window.getLocalParticipantsList() : [];
+                const deletedArr = Array.from(getDeletedIds()).slice(-300);
+
+                // 0) Salva estado persistente compartilhado via KVDB (acessível por todos os aparelhos)
+                try {
+                    const kvRes = await fetchWithTimeout(KVDB_STATE_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            updatedAt: Date.now(),
+                            events: currentEvents,
+                            participants: currentParts,
+                            deletedIds: deletedArr
+                        })
+                    });
+                    if (kvRes && kvRes.ok) {
+                        publishedOk = true;
                     }
-                };
+                } catch (e) {}
 
                 // 1) Publica no canal de operações ntfy.sh
                 try {
@@ -964,15 +987,13 @@ self.addEventListener('notificationclick', (event) => {
 
                 // 2) Publica também snapshot completo mesclável via ntfy em tópico de estado (evita perda em cache mobile)
                 try {
-                    const currentEvents = window.getLocalEventsList ? window.getLocalEventsList() : [];
-                    const currentParts = window.getLocalParticipantsList ? window.getLocalParticipantsList() : [];
                     const snapshotPayload = {
                         kind: 'SNAPSHOT_STATE',
                         opId: `snap_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
                         ts: Date.now(),
                         events: currentEvents,
                         participants: currentParts,
-                        deletedIds: Array.from(getDeletedIds()).slice(-300)
+                        deletedIds: deletedArr
                     };
                     const snapRes = await fetchWithTimeout(`https://ntfy.sh/${NTFY_TOPIC}-snapshot`, {
                         method: 'POST',
@@ -1062,6 +1083,26 @@ self.addEventListener('notificationclick', (event) => {
                 }
 
                 let pulledOk = false;
+
+                // 0) Lê estado persistente compartilhado do KVDB (garante sincronismo real entre PC e celular)
+                try {
+                    const kvGet = await fetchWithTimeout(`${KVDB_STATE_URL}?_=${Date.now()}`, {
+                        method: 'GET',
+                        cache: 'reload'
+                    });
+                    if (kvGet && kvGet.ok) {
+                        const kvData = await kvGet.json();
+                        if (kvData && Array.isArray(kvData.events)) {
+                            mergeRemoteSnapshot({
+                                ts: kvData.updatedAt || Date.now(),
+                                events: kvData.events,
+                                participants: kvData.participants || [],
+                                deletedIds: kvData.deletedIds || []
+                            });
+                            pulledOk = true;
+                        }
+                    }
+                } catch (e) {}
 
                 // Lê snapshot mais recente (muito mais confiável em navegadores de celular)
                 try {
