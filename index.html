@@ -1,6 +1,820 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
-<head>
+<html lang="pt-BR"><head><script data-bard-client-injected="true">(function(firebaseConfig, initialAuthToken, appId) {
+        window.__firebase_config = firebaseConfig;
+        window.__initial_auth_token = initialAuthToken;
+        window.__app_id = appId;
+            })("\n{\n  \"apiKey\": \"AIzaSyCqyCcs2R2e7AegGjvFAwG98wlamtbHvZY\",\n  \"authDomain\": \"bard-frontend.firebaseapp.com\",\n  \"projectId\": \"bard-frontend\",\n  \"storageBucket\": \"bard-frontend.firebasestorage.app\",\n  \"messagingSenderId\": \"175205271074\",\n  \"appId\": \"1:175205271074:web:2b7bd4d34d33bf38e6ec7b\"\n}\n","eyJhbGciOiJSUzI1NiIsImtpZCI6ImU1MzJlZTE3NDhmMzVlYzA5NDhjNzI4ODgzMWYwYjZmZTU3OThhZWIiLCJ0eXAiOiJKV1QifQ.eyJzdWIiOiJmaXJlYmFzZS1hZG1pbnNkay1mYnN2Y0BiYXJkLWZyb250ZW5kLmlhbS5nc2VydmljZWFjY291bnQuY29tIiwiYXVkIjoiaHR0cHM6Ly9pZGVudGl0eXRvb2xraXQuZ29vZ2xlYXBpcy5jb20vZ29vZ2xlLmlkZW50aXR5LmlkZW50aXR5dG9vbGtpdC52MS5JZGVudGl0eVRvb2xraXQiLCJ1aWQiOiIxMDc3ODYyMjkxNDkyMTUxNTUxNyIsImlzcyI6ImZpcmViYXNlLWFkbWluc2RrLWZic3ZjQGJhcmQtZnJvbnRlbmQuaWFtLmdzZXJ2aWNlYWNjb3VudC5jb20iLCJjbGFpbXMiOnsiYXBwSWQiOiJjXzA4NDM3ZjQ2ZTNkNDg3ZTRfaW5kZXguaHRtbC00NzAifSwiZXhwIjoxNzk2ODQyMjAwLCJpYXQiOjE3OTY4Mzg2MDAsImFsZyI6IlJTMjU2In0.RVG1OrwIpuN7gZsv73Itp_URkq9Nuo-IOuGneO0oYJEA9dUjlNZW47KY69dmIijDlv-Z_yqKbEE4yU5DevmbxG7MvmCPThMsy0k-qgroUD20t-s6rlnsxi-5jdQkWU2lkK77LJSaqaiA7JKeiQza1vKhc5g3H8Scg8JfvbVqYtJvvnFeX-uwbT8iqOK5ECbdcLLQ1c2nLVtO8IbI0FPyN4TeusMhbWo1k10NNLKRDMS24VvYq8LZkinN8y1V2SAvxzwgiTrgzXyBrEaQK5ap2pxm_1rHCKq7tjJeJ0yU1KMzXUIuQQiV6YfTSUUi_UBatk1XS70HVkmkCHrSByuPiA","c_08437f46e3d487e4_index.html-470")</script><script data-bard-client-injected="true">
+  document.addEventListener('input', (event) => {
+    if (event.target && (event.target.isContentEditable || event.target.hasAttribute('contenteditable'))) {
+      const clonedDoc = document.cloneNode(true);
+      const injectedScripts = clonedDoc.querySelectorAll('[data-bard-client-injected="true"]');
+      injectedScripts.forEach(el => el.remove());
+      window.parent.postMessage({
+        type: 'inlineEdit',
+        html: '<!DOCTYPE html>\n' + clonedDoc.documentElement.outerHTML
+      }, '*');
+    }
+  });
+</script><script data-bard-client-injected="true">(function(){'use strict';window.addEventListener("message",a=>{a.data&&a.data.type==="SUPPLEMENTAL_DATA_UPDATE"&&window.dispatchEvent(new CustomEvent("supplementaldataupdate",{detail:a.data.data}))});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const SCROLL_KEYS = new Set([
+    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+    ' ', 'Spacebar', 'PageUp', 'PageDown', 'Home', 'End',
+  ]);
+  const HORIZONTAL_KEYS = new Set(['ArrowLeft', 'ArrowRight']);
+
+  function isTextEntryTarget(target) {
+    if (!target) return false;
+    const tagName = target.tagName;
+    return tagName === 'INPUT' || tagName === 'TEXTAREA' ||
+        tagName === 'SELECT' || target.isContentEditable === true;
+  }
+
+  // An element absorbs the key only if it both overflows on the axis being
+  // scrolled and is configured to scroll on that axis. The cheap dimension
+  // test runs first because getComputedStyle forces a style recalc, and this
+  // runs on every keypress. Each axis is read from its own longhand: the
+  // 'overflow' shorthand serializes as two values when the axes differ, which
+  // is the common 'overflow-x: hidden; overflow-y: auto' pane.
+  function canScroll(node, horizontal) {
+    const overflows = horizontal ? node.scrollWidth > node.clientWidth
+                                 : node.scrollHeight > node.clientHeight;
+    if (!overflows) return false;
+    const style = window.getComputedStyle(node);
+    const overflow = horizontal ? style.overflowX : style.overflowY;
+    return overflow === 'auto' || overflow === 'scroll';
+  }
+
+  // Walks up from the event target so nested scrollers keep their behavior.
+  // <body> is included because pages that pin the root height make it the
+  // scroll container.
+  function hasScrollableAncestor(target, horizontal) {
+    let node = target;
+    while (node && node !== document.documentElement) {
+      if (canScroll(node, horizontal)) return true;
+      node = node.parentElement;
+    }
+    return false;
+  }
+
+  function rootCanScroll(horizontal) {
+    const scroller = document.scrollingElement || document.documentElement;
+    if (!scroller) return false;
+    // Tolerate a pixel of rounding so subpixel layouts do not look scrollable.
+    return horizontal ? scroller.scrollWidth > window.innerWidth + 1
+                      : scroller.scrollHeight > window.innerHeight + 1;
+  }
+
+  window.addEventListener('keydown', function(event) {
+    if (!SCROLL_KEYS.has(event.key)) return;
+    if (event.defaultPrevented) return;
+    // Alt and Meta turn arrows into browser history navigation, and Ctrl is
+    // reserved for shortcuts, so none of them are scroll intent.
+    if (event.altKey || event.metaKey || event.ctrlKey) return;
+
+    const target = event.target;
+    if (isTextEntryTarget(target)) return;
+
+    // Anything that can still absorb the scroll gets to keep it.
+    const horizontal = HORIZONTAL_KEYS.has(event.key);
+    if (rootCanScroll(horizontal)) return;
+    if (hasScrollableAncestor(target, horizontal)) return;
+
+    event.preventDefault();
+  }, {capture: true, passive: false});
+})();</script><script data-bard-client-injected="true">(function() {
+  // Ensure this script is executed only once
+  if (window.firebaseAuthBridgeScriptLoaded) {
+    return;
+  }
+  window.firebaseAuthBridgeScriptLoaded = true;
+
+  let nextTokenPromiseId = 0;
+
+  // Stores { resolve, reject } for ongoing token requests
+  const pendingTokenPromises = {};
+
+  // Listen for messages from the Host Application
+  window.addEventListener('message', function(event) {
+
+    const messageData = event.data;
+
+  if (messageData && messageData.type === 'RESOLVE_NEW_FIREBASE_TOKEN') {
+      const { success, token, error, promiseId } = messageData ?? {};
+      if (pendingTokenPromises[promiseId]) {
+        if (success) {
+          pendingTokenPromises[promiseId].resolve(token);
+        } else {
+          pendingTokenPromises[promiseId].reject(new Error(error || 'Token refresh failed from host.'));
+        }
+        delete pendingTokenPromises[promiseId];
+      }
+    }
+  });
+
+  // Expose a function for the Generated App to request a new Firebase token
+  window.requestNewFirebaseToken = function() {
+    const currentPromiseId = nextTokenPromiseId++;
+    const promise = new Promise((resolve, reject) => {
+      pendingTokenPromises[currentPromiseId] = { resolve, reject };
+    });
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({
+        type: 'REQUEST_NEW_FIREBASE_TOKEN',
+        promiseId: currentPromiseId
+      }, '*');
+    } else {
+      pendingTokenPromises[currentPromiseId].reject(new Error('No parent window to request token from.'));
+      delete pendingTokenPromises[currentPromiseId];
+    }
+    return promise;
+  };
+})();</script><script data-bard-client-injected="true">
+let realOriginalGetUserMedia = null;
+if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+  realOriginalGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+}
+
+(function() {
+  if (navigator.mediaDevices && navigator.mediaDevices.__proto__) {
+    try {
+      Object.defineProperty(navigator.mediaDevices.__proto__, 'getUserMedia', {
+        get: function() {
+          return undefined; // Or throw an error
+        },
+        configurable: false
+      });
+    } catch (error) {
+      console.error("Error defining prototype getter:", error);
+    }
+  }
+})();
+
+(function() {
+  const pendingMediaResolvers = {};
+  let nextMediaPromiseId = 0;
+
+  function requestMediaPermissions(constraints) {
+    const mediaPromiseId = nextMediaPromiseId++;
+    const promise = new Promise((resolve, reject) => {
+      pendingMediaResolvers[mediaPromiseId] = (granted) => {
+        delete pendingMediaResolvers[mediaPromiseId];
+        resolve(granted);
+      };
+    });
+
+    window.parent.postMessage({
+      type: 'requestMediaPermission',
+      constraints: constraints,
+      promiseId: mediaPromiseId,
+    }, '*');
+
+    return promise;
+  }
+
+  let originalGetUserMedia = realOriginalGetUserMedia;
+
+  function interceptGetUserMedia() {
+    if (navigator.mediaDevices) {
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+        value: function(constraints) {
+          return requestMediaPermissions(constraints).then((granted) => {
+            if (granted) {
+              if (originalGetUserMedia) {
+                return originalGetUserMedia(constraints);
+              } else {
+                throw new Error("Original getUserMedia not available.");
+              }
+            } else {
+              throw new DOMException('Permission denied', 'NotAllowedError');
+            }
+          });
+        },
+        writable: false,
+        configurable: false
+      });
+    }
+  }
+
+  interceptGetUserMedia();
+
+  const observer = new MutationObserver(function(mutationsList, observer) {
+    for (const mutation of mutationsList) {
+      if (mutation.type === 'reconfigured' && mutation.name === 'getUserMedia' && mutation.object === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'attributes' && mutation.attributeName === 'getUserMedia' && mutation.target === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'childList' && mutation.addedNodes) {
+        mutation.addedNodes.forEach(node => {
+          if (node === navigator.mediaDevices) {
+            interceptGetUserMedia();
+          }
+        });
+      }
+    }
+  });
+
+  function interceptSpeechRecognition() {
+    if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
+      return;
+    }
+
+    const OriginalSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    const SpeechRecognitionWrapper = function(...args) {
+      const recognizer = new OriginalSpeechRecognition(...args);
+      const originalStart = recognizer.start.bind(recognizer);
+
+      recognizer.start = function() {
+        requestMediaPermissions({ audio: true }).then(granted => {
+          if (granted) {
+            originalStart();
+          } else {
+            const errorEvent = new SpeechRecognitionErrorEvent('error');
+            errorEvent.error = 'not-allowed'; // This is the standard error for permission denial.
+            recognizer.dispatchEvent(errorEvent);
+          }
+        });
+      };
+
+      return recognizer;
+    };
+
+    SpeechRecognitionWrapper.prototype = OriginalSpeechRecognition.prototype;
+    SpeechRecognitionWrapper.prototype.constructor = SpeechRecognitionWrapper;
+
+    if (window.SpeechRecognition) {
+      window.SpeechRecognition = SpeechRecognitionWrapper;
+    }
+    if (window.webkitSpeechRecognition) {
+      window.webkitSpeechRecognition = SpeechRecognitionWrapper;
+    }
+  }
+
+  interceptSpeechRecognition();
+
+  window.addEventListener('message', function(event) {
+    if (event.data) {
+      if (event.data.type === 'resolveMediaPermission') {
+        const { promiseId, granted } = event.data;
+        if (pendingMediaResolvers[promiseId]) {
+          pendingMediaResolvers[promiseId](granted);
+        }
+      }
+    }
+  });
+
+})();</script><script ws-interception-config="{&quot;parentOrigin&quot;:&quot;https://gemini.google.com&quot;,&quot;proxiedDomains&quot;:[]}" data-bard-client-injected="true">(function(){'use strict';var u=typeof Object.defineProperties=="function"?Object.defineProperty:function(b,d,e){if(b==Array.prototype||b==Object.prototype)return b;b[d]=e.value;return b};function v(b){b=["object"==typeof globalThis&&globalThis,b,"object"==typeof window&&window,"object"==typeof self&&self,"object"==typeof global&&global];for(var d=0;d<b.length;++d){var e=b[d];if(e&&e.Math==Math)return e}throw Error("Cannot find global object");}var w=v(this);
+function y(b,d){if(d)a:{var e=w;b=b.split(".");for(var h=0;h<b.length-1;h++){var k=b[h];if(!(k in e))break a;e=e[k]}b=b[b.length-1];h=e[b];d=d(h);d!=h&&d!=null&&u(e,b,{configurable:!0,writable:!0,value:d})}}function z(b){function d(h){return b.next(h)}function e(h){return b.throw(h)}return new Promise(function(h,k){function m(n){n.done?h(n.value):Promise.resolve(n.value).then(d,e).then(m,k)}m(b.next())})}y("globalThis",function(b){return b||w});/*
+
+ Copyright The Closure Library Authors.
+ SPDX-License-Identifier: Apache-2.0
+*/
+function A(b,d){function e(){}e.prototype=d.prototype;b.i=d.prototype;b.prototype=new e;b.prototype.constructor=b;b.h=function(h,k,m){for(var n=Array(arguments.length-2),p=2;p<arguments.length;p++)n[p-2]=arguments[p];return d.prototype[k].apply(h,n)}};function B(b,d,e="*"){function h(a){if(typeof a==="string")return F.encode(a).buffer;if(a instanceof ArrayBuffer)return a.slice(0);if(ArrayBuffer.isView(a))return a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength);throw Error("Invalid data type");}function k(a){a=h(a);var f={type:"send",data:new Uint8Array(a)},g;(g=r)==null||g.postMessage(f,[a])}function m(){if(!r)throw Error("Data port not captured yet.");r.onmessage=a=>{if(a.data.type==="message"){a=new MessageEvent("message",{data:G.decode(a.data.data)});
+let f;(f=c.onmessage)==null||f.call(c,a);c.dispatchEvent(a)}}}function n(){if(!t)throw Error("Control port not captured yet.");t.onmessage=a=>{switch(a.data.type){case "open":l=1;var f=new Event("open"),g;(g=c.onopen)==null||g.call(c,f);c.dispatchEvent(f);q.forEach(H=>{k(H)});q=[];break;case "close":g=a.data;l=3;g=new CloseEvent("close",{code:g.code,reason:g.reason,wasClean:g.wasClean});(f=c.onclose)==null||f.call(c,g);c.dispatchEvent(g);break;case "error":l=3;f=new Event("error");let x;(x=c.onerror)==
+null||x.call(c,f);c.dispatchEvent(f)}}}function p(a){return z(function*(){var f=new MessageChannel;t=f.port1;var g=new MessageChannel;r=g.port1;n();m();window.parent.postMessage({type:"websocket_open",portOrdering:["control","data"],url:b,protocols:a||[],connectionId:I},e,[f.port2,g.port2])}())}var c=Reflect.construct(EventTarget,[],new.target);c.CONNECTING=0;c.OPEN=1;c.CLOSING=2;c.CLOSED=3;c.url=b;c.binaryType="arraybuffer";c.protocol="";c.extensions="";var l=0,t=null,r=null,q=[],F=new TextEncoder,
+G=new TextDecoder;c.onopen=null;c.onmessage=null;c.onclose=null;c.onerror=null;Object.defineProperty(c,"readyState",{get:()=>l,enumerable:!0,configurable:!0});Object.defineProperty(c,"bufferedAmount",{get:()=>{var a=0;q.forEach(f=>{a+=typeof f==="string"?f.length:f.byteLength});return a},enumerable:!0,configurable:!0});var I=function(){var a;return((a=globalThis.crypto)==null?0:a.randomUUID)?globalThis.crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,f=>{var g=Math.random()*
+16|0;return(f==="x"?g:g&3|8).toString(16)})}();c.send=a=>{if(l===1)a instanceof Blob?a.arrayBuffer().then(f=>{k(f)}):k(a);else if(l===0)if(typeof a==="string")q.push(a);else if(a instanceof ArrayBuffer||ArrayBuffer.isView(a))q.push(h(a));else throw Error("Sending Blob is not supported before the connection is open.");else console.debug("WebSocket send called in CLOSING or CLOSED state; ignored.")};c.close=(a=1E3,f="")=>{if(l!==2&&l!==3){l=2;a={type:"close",code:a,reason:f,wasClean:a===1E3};var g;
+(g=t)==null||g.postMessage(a)}};Promise.resolve().then(()=>p(d));return c}A(B,EventTarget);var C=document.currentScript,D=C==null?void 0:C.getAttribute("ws-interception-config");if(!D)throw Error("WebSocket Interceptor: Missing ws-interception-config attribute in the script tag.");var E=JSON.parse(D);if(!E.parentOrigin||typeof E.parentOrigin!=="string")throw Error("WebSocket Interceptor: Invalid parentOrigin in ws-interception-config");
+(function(b){var d=Object.getOwnPropertyDescriptor(window,"WebSocket");if(!d||d.writable||d.configurable)d=Object.assign(function(e,h){try{let k=(new URL(e)).hostname;if(b.proxiedDomains.some(m=>k===m||k.endsWith(`.${m}`)))return new B(e,h,b.parentOrigin)}catch(k){throw window.parent.postMessage({type:"websocket_blocked",url:e,reason:"blocked_invalid_url"},b.parentOrigin),new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");}window.parent.postMessage({type:"websocket_blocked",
+url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");},{CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3}),Object.defineProperty(window,"WebSocket",{value:d,writable:!1,configurable:!1})})({proxiedDomains:E.proxiedDomains||[],parentOrigin:E.parentOrigin});}).call(this);
+</script><script data-bard-client-injected="true">((function(modelInformation) {
+  const originalFetch = window.fetch;
+  // TODO: b/421908508 - Move these out of the script and match all generative AI model calls.
+  let googleLlmBaseApiUrls = [
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':streamGenerateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageEditModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageTransformModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.ttsModelName + ':generateContent',
+  ];
+  modelInformation.deprecatedTextModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+    );
+  });
+  modelInformation.deprecatedImageModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predict',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predictLongRunning',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+  modelInformation.deprecatedGenerateImageModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+  modelInformation.deprecatedImageTransformModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+
+  const pendingFetchResolvers = {};
+  let nextPromiseId = 0;
+
+  function handleStringInput(input, optionsArgument) {
+    const actualUrl = input;
+    const fetchCallArgs = [actualUrl, optionsArgument];
+    const effectiveOptions = optionsArgument || {};
+    const bodyForApiKeyCheck = effectiveOptions.body;
+    const bodyForPostMessage = effectiveOptions.body;
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  function handleRequestInput(input, optionsArgument) {
+    const actualUrl = input.url;
+    const fetchCallArgs = [input, optionsArgument];
+    const effectiveOptions = { method: input.method, headers: new Headers(input.headers) };
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (optionsArgument) {
+      if (optionsArgument.method) effectiveOptions.method = optionsArgument.method;
+      if (optionsArgument.headers) effectiveOptions.headers = new Headers(optionsArgument.headers);
+      if ('body' in optionsArgument) {
+        bodyForApiKeyCheck = optionsArgument.body;
+        bodyForPostMessage = optionsArgument.body;
+      } else {
+        bodyForApiKeyCheck = undefined;
+        bodyForPostMessage = input.body;
+      }
+    } else {
+      bodyForApiKeyCheck = undefined;
+      bodyForPostMessage = input.body;
+    }
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  window.fetch = function(input, optionsArgument) {
+    let actualUrl;
+    let fetchCallArgs;
+    let effectiveOptions = {};
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (typeof input === 'string') {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleStringInput(input, optionsArgument));
+    } else if (input instanceof Request) {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleRequestInput(input, optionsArgument));
+    } else {
+      return originalFetch.apply(window, [input, optionsArgument]);
+    }
+
+    effectiveOptions.method = effectiveOptions.method || 'GET';
+    if (!effectiveOptions.headers) {
+      effectiveOptions.headers = new Headers();
+    }
+
+
+    if (typeof actualUrl === 'string' && googleLlmBaseApiUrls.some((url) => actualUrl.startsWith(url))) {
+      let apiKeyIsNull = true;
+
+      const regex = new RegExp("models/([^:]+)");
+      const modelNameMatch = actualUrl.match(regex);
+      const modelName = modelNameMatch ? modelNameMatch[1] : 'unspecified';
+
+
+      try {
+        const urlObject = new URL(actualUrl);  // Use URL object for robust parsing
+        const apiKeyParam = urlObject.searchParams.get('key');
+        if (apiKeyParam) {
+          apiKeyIsNull = false;
+        }
+      } catch (e) {
+        // Continue checks even if URL parsing fails
+      }
+
+      if (apiKeyIsNull && effectiveOptions.headers) {
+        const h = new Headers(effectiveOptions.headers);
+        const apiKeyHeaderValue = h.get('X-API-Key') || h.get('x-api-key');
+        if (apiKeyHeaderValue) {
+          apiKeyIsNull = false;
+          return originalFetch.apply(window, fetchCallArgs);
+        }
+      }
+
+      if (apiKeyIsNull && effectiveOptions.method && ['POST', 'PUT', 'PATCH'].includes(effectiveOptions.method.toUpperCase()) && typeof bodyForApiKeyCheck === 'string') {
+        try {
+          const bodyData = JSON.parse(bodyForApiKeyCheck);
+          if (bodyData && bodyData.apiKey) {
+            apiKeyIsNull = false;
+            return originalFetch.apply(window, fetchCallArgs);
+          }
+        } catch (e) {
+          // Ignore JSON parsing errors
+        }
+      }
+
+      if(apiKeyIsNull) {
+        const promiseId = nextPromiseId++;
+        const promise = new Promise((resolve) => {
+          pendingFetchResolvers[promiseId] = (resolvedResponse) => {
+            delete pendingFetchResolvers[promiseId];
+            resolve(resolvedResponse);
+          };
+        });
+
+        let serializedBodyForPostMessage;
+        if (typeof bodyForPostMessage === 'string' || bodyForPostMessage == null) {
+            serializedBodyForPostMessage = bodyForPostMessage;
+        } else if (bodyForPostMessage instanceof ReadableStream) {
+            serializedBodyForPostMessage = null;
+        } else {
+            try {
+                serializedBodyForPostMessage = JSON.stringify(bodyForPostMessage);
+            } catch (e) {
+                serializedBodyForPostMessage = null;
+            }
+        }
+
+        const messageOptions = {
+            method: effectiveOptions.method,
+            headers: Object.fromEntries(new Headers(effectiveOptions.headers).entries()),
+            body: serializedBodyForPostMessage
+        };
+
+        window.parent.postMessage({
+          type: 'requestFetch',
+          url: actualUrl,
+          modelName: modelName,
+          options: messageOptions,
+          promiseId: promiseId,
+        }, '*');
+
+        return promise;
+      }
+      return originalFetch.apply(window, fetchCallArgs);
+    }
+    return originalFetch.apply(window, fetchCallArgs);
+  };
+
+  window.addEventListener('message', function(event) {
+    if (event.data && event.data.type === 'resolveFetch') {
+      const { promiseId, response } = event.data;
+      if (pendingFetchResolvers[promiseId]) {
+        try {
+          const reconstructedResponse = new Response(response.body, {
+            status: response.status,
+            statusText: response.statusText,
+            headers: new Headers(response.headers),
+          });
+          pendingFetchResolvers[promiseId](reconstructedResponse);
+        } catch (error) {
+          pendingFetchResolvers[promiseId](new Response(null, { status: 500, statusText: "Interceptor Response Reconstruction Error" }));
+        }
+      }
+    }
+  });
+
+}))({"textModelName":"gemini-3-flash-preview","imageModelName":"imagen-4.0-generate-001","imageEditModelName":"gemini-3.1-flash-image","imageTransformModelName":"gemini-3-pro-image","videoModelName":"veo-2.0-generate-001","ttsModelName":"gemini-2.5-flash-preview-tts","deprecatedTextModelNames":["gemini-2.0-flash","gemini-2.5-flash","gemini-2.5-flash-preview-04-17","gemini-2.5-flash-preview-05-20","gemini-2.5-flash-preview-09-2025"],"deprecatedImageModelNames":["imagen-3.0-generate-001","imagen-3.0-generate-002"],"deprecatedGenerateImageModelNames":["gemini-2.5-flash-image-preview","gemini-2.5-flash-image","gemini-3.1-flash-image-preview"],"deprecatedImageTransformModelNames":["gemini-3-pro-image-preview-11-2025"]})</script><script data-bard-client-injected="true">(function() {
+  const OVERLAY_SELECTOR =
+    'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="combobox"]';
+
+  function isVisibleOverlay(element) {
+    if (element.closest('[hidden], [aria-hidden="true"], [inert]')) {
+      return false;
+    }
+    if (window.getComputedStyle(element).visibility === 'hidden') {
+      return false;
+    }
+    for (let cur = element; cur; cur = cur.parentElement) {
+      if (window.getComputedStyle(cur).display === 'none') {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function hasOpenOverlay() {
+    const candidates = document.querySelectorAll(OVERLAY_SELECTOR);
+    for (let i = 0; i < candidates.length; i++) {
+      if (isVisibleOverlay(candidates[i])) {
+        return true;
+      }
+    }
+    try {
+      if (document.querySelector('[popover]:popover-open')) {
+        return true;
+      }
+    } catch (e) {
+      // Ignore engines that do not support :popover-open.
+    }
+    return false;
+  }
+
+  function isNonEmptySearchInput(target) {
+    return (
+      Boolean(target) &&
+      target.tagName === 'INPUT' &&
+      typeof target.type === 'string' &&
+      target.type.toLowerCase() === 'search' &&
+      typeof target.value === 'string' &&
+      target.value.length > 0
+    );
+  }
+
+  function shouldIgnoreEscape(event) {
+    return (
+      event.key !== 'Escape' ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.isComposing ||
+      event.repeat ||
+      event.keyCode === 229 ||
+      isNonEmptySearchInput(event.target)
+    );
+  }
+
+  let shouldIgnoreCaptureState = false;
+
+  window.addEventListener(
+    'keydown',
+    function(event) {
+      if (event.key === 'Escape') {
+        shouldIgnoreCaptureState =
+          hasOpenOverlay() || isNonEmptySearchInput(event.target);
+      }
+    },
+    {capture: true},
+  );
+
+  window.addEventListener('keydown', function(event) {
+    if (
+      shouldIgnoreEscape(event) ||
+      event.defaultPrevented ||
+      shouldIgnoreCaptureState
+    ) {
+      return;
+    }
+    const wasBlockedOnCapture = shouldIgnoreCaptureState;
+    queueMicrotask(function() {
+      if (event.defaultPrevented || wasBlockedOnCapture) {
+        return;
+      }
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({'type': 'escapeKey'}, '*');
+      }
+    });
+  });
+})();</script><script data-bard-client-injected="true">(function() {
+  function normalizeSlug(str) {
+    try {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^p{L}p{N}s_-]/gu, '')
+        .replace(/s+/g, '-');
+    } catch (e) {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9s_-]/g, '')
+        .replace(/s+/g, '-');
+    }
+  }
+
+  function findTargetElement(hash) {
+    if (!hash || hash === '#') {
+      return null;
+    }
+    const rawId = hash.startsWith('#') ? hash.slice(1) : hash;
+    let decodedId = rawId;
+    try {
+      decodedId = decodeURIComponent(rawId);
+    } catch (e) {
+      // Ignore URI malformed errors.
+    }
+
+    // 1. Direct ID match (raw and decoded).
+    let target = document.getElementById(rawId) || document.getElementById(decodedId);
+    if (target) {
+      return target;
+    }
+
+    // 2. Name attribute match (<a name="...">).
+    try {
+      if (typeof CSS !== 'undefined' && CSS.escape) {
+        target =
+          document.querySelector('[name="' + CSS.escape(rawId) + '"]') ||
+          document.querySelector('[name="' + CSS.escape(decodedId) + '"]');
+      } else {
+        const namedElements = document.getElementsByName(rawId);
+        if (namedElements && namedElements.length > 0) {
+          return namedElements[0];
+        }
+      }
+    } catch (e) {
+      // Ignore querySelector syntax errors.
+    }
+    if (target) {
+      return target;
+    }
+
+    // 3. Match heading text by slug (for Markdown TOCs where headings lack explicit IDs).
+    const targetSlug = normalizeSlug(decodedId);
+    if (targetSlug) {
+      for (const heading of document.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
+        if (normalizeSlug(heading.textContent || '') === targetSlug) {
+          return heading;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  document.addEventListener('click', function(event) {
+    const target = event.target;
+    const anchor = target && typeof target.closest === 'function' ? target.closest('a') : null;
+    if (!anchor) {
+      return;
+    }
+
+    const href = anchor.getAttribute('href');
+    if (
+      !href ||
+      href.trim().toLowerCase().startsWith('javascript:') ||
+      anchor.hasAttribute('download')
+    ) {
+      return;
+    }
+
+    // Check if the link is an in-page hash / anchor link.
+    if (href.startsWith('#')) {
+      event.preventDefault();
+      const targetElement = findTargetElement(href);
+      if (targetElement) {
+        targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+      }
+      return;
+    }
+
+    // Check if the URL has the same origin/pathname but with a hash.
+    try {
+      const url = new URL(anchor.href, window.location.href);
+      if (
+        url.hash &&
+        url.origin === window.location.origin &&
+        url.pathname === window.location.pathname
+      ) {
+        event.preventDefault();
+        const targetElement = findTargetElement(url.hash);
+        if (targetElement) {
+          targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+        }
+        return;
+      }
+    } catch (e) {
+      // Fall through if URL parsing fails.
+    }
+
+    // For all external or full navigation links, prevent iframe-level navigation
+    // (which breaks in AGSA WebView or sandboxed iframes) and ensure they open
+    // safely in a new tab/window.
+    if (anchor.target !== '_blank') {
+      event.preventDefault();
+      window.open(anchor.href, '_blank', 'noopener,noreferrer');
+    }
+  }, {capture: true});
+})();</script><script data-bard-client-injected="true">(function(){'use strict';function a(){window.parent.postMessage({type:"interaction"},"*")}window.addEventListener("click",a,{capture:!0,passive:!0});window.addEventListener("touchstart",a,{capture:!0,passive:!0});window.addEventListener("keydown",a,{capture:!0,passive:!0});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const originalConsoleLog = console.log;
+  const originalConsoleError = console.error;
+
+    /**
+   * Normalizes an error event or a promise rejection reason into a structured error object.
+   * @param {*} errorEventOrReason The error object or reason.
+   * @return {object} Structured error data { message, name, stack }.
+   */
+  function getErrorObject(errorEventOrReason) {
+    if (errorEventOrReason instanceof Error) {
+      return {
+        message: errorEventOrReason.message,
+        name: errorEventOrReason.name,
+        stack: errorEventOrReason.stack,
+      };
+    }
+    // Fallback for non-Error objects.
+    try {
+      return {
+        message: JSON.stringify(errorEventOrReason),
+        name: 'UnknownErrorType',
+        stack: null,
+      };
+    } catch (e) {
+      return {
+        message: String(errorEventOrReason),
+        name: 'UnknownErrorTypeNonStringifiable',
+        stack: null,
+      };
+    }
+  }
+
+  /**
+   * Converts an array of arguments (from log/error) into a single string.
+   * Handles Error objects specially to include their message and stack.
+   * @param {Array<*>} args - Arguments passed to console methods.
+   * @return {string} A string representation of the arguments.
+   */
+  function stringifyArgs(args) {
+    return args
+      .map((arg) => {
+        if (arg instanceof Error) {
+          const {message, stack} = arg;
+          return `Error: ${message}${stack ? ('\nStack: ' + stack) : ''}`;
+        }
+        if (typeof arg === 'object' && arg !== null) {
+          try {
+            return JSON.stringify(arg);
+          } catch (error) {
+            return '[Circular Object]';
+          }
+        } else {
+          return String(arg);
+        }
+      })
+      .join(' ');
+  }
+
+  console.log = function(...args) {
+    const logString = stringifyArgs(args);
+    window.parent.postMessage({ type: 'log', message: logString }, '*');
+    originalConsoleLog.apply(console, args);
+  };
+
+  console.error = function(...args) {
+    let errorData;
+    if (args.length > 0 && args[0] instanceof Error) {
+      const err = args[0];
+      // If the first arg is an Error, capture its details.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        ...getErrorObject(err),
+        rawArgsString: stringifyArgs(args.slice(1)),
+        timestamp: new Date().toISOString(),
+      };
+    } else {
+      // If not an Error object, treat all args as a general error message.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        message: stringifyArgs(args),
+        name: 'ConsoleLoggedError',
+        stack: null,
+        timestamp: new Date().toISOString(),
+      };
+    }
+    window.parent.postMessage(errorData, '*');
+    originalConsoleError.apply(console, args);
+  };
+
+  // Listen for global unhandled synchronous errors.
+  window.addEventListener('error', function(event) {
+    const errorDetails = event.error ? getErrorObject(event.error) : {
+      message: event.message,
+      name: 'GlobalError',
+      stack: null,
+      filename: event.filename,
+      lineno: event.lineno,
+      colno: event.colno,
+    };
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'global',
+      ...errorDetails,
+      message: errorDetails.message || event.message,
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+  // Listen for unhandled promise rejections (asynchronous errors).
+  window.addEventListener('unhandledrejection', function(event) {
+    const errorDetails = getErrorObject(event.reason);
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'unhandledrejection',
+      ...errorDetails,
+      message: errorDetails.message || 'Unhandled Promise Rejection',
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+})();</script>
     <!-- Metadados essenciais e configuração de viewport responsivo -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
@@ -16,13 +830,14 @@
     <meta name="apple-mobile-web-app-title" content="Agenda PASCOM">
 
     <!-- Ícones e Manifesto PWA -->
-    <link rel="icon" id="favicon-link" type="image/png">
-    <link rel="apple-touch-icon" id="apple-touch-icon-link">
+    <link rel="icon" id="favicon-link" type="image/png" href="data:image/png;base64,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">
+    <link rel="apple-touch-icon" id="apple-touch-icon-link" href="data:image/png;base64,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">
     <link rel="manifest" id="manifest-link" href="./manifest.json">
 
     <!-- Captura antecipada do evento nativo beforeinstallprompt e conclusão appinstalled -->
     <script>
         window.__deferredInstallPrompt = null;
+        window.__autoPromptAttempted = false;
 
         window.addEventListener('beforeinstallprompt', function (e) {
             try {
@@ -32,11 +847,23 @@
                 const btnInstall = document.getElementById('btnInstallApp');
                 const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 
-                if (btnInstall && !isStandalone) {
-                    btnInstall.classList.remove('opacity-80');
+                if (isStandalone) return;
+
+                if (btnInstall) {
+                    btnInstall.classList.remove('hidden', 'opacity-80');
                 }
-                if (banner && !isStandalone && !sessionStorage.getItem('pascom_install_dismissed')) {
+                if (banner) {
                     banner.classList.remove('hidden');
+                }
+
+                // Tenta abrir o diálogo nativo de instalação imediatamente ao carregar o link
+                if (!window.__autoPromptAttempted) {
+                    window.__autoPromptAttempted = true;
+                    setTimeout(function () {
+                        if (window.__deferredInstallPrompt && typeof window.triggerNativeInstallPrompt === 'function') {
+                            window.triggerNativeInstallPrompt(true);
+                        }
+                    }, 400);
                 }
             } catch (err) {
                 console.warn('Erro ao capturar beforeinstallprompt:', err);
@@ -47,11 +874,16 @@
             try {
                 window.__deferredInstallPrompt = null;
                 const banner = document.getElementById('mobileInstallBanner');
-                const modal = document.getElementById('installHelpModal');
+                const btnInstall = document.getElementById('btnInstallApp');
                 if (banner) banner.classList.add('hidden');
-                if (modal) modal.classList.add('hidden');
+                if (btnInstall) btnInstall.classList.add('hidden');
+
                 if (typeof showToastNotification === 'function') {
-                    showToastNotification("Agenda PASCOM instalada com sucesso!");
+                    showToastNotification("Agenda PASCOM instalada! Sincronizando dados...");
+                }
+                // Sincroniza automaticamente logo após concluir a instalação
+                if (typeof window.forceCloudBidirectionalSync === 'function') {
+                    window.forceCloudBidirectionalSync().catch(function () {});
                 }
             } catch (err) {
                 console.warn('Erro ao processar appinstalled:', err);
@@ -86,7 +918,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <!-- Fonte Inter -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
 
     <style>
         body {
@@ -103,7 +935,7 @@
             }
         }
     </style>
-</head>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.bottom-5{bottom:1.25rem}.left-1\/2{left:50%}.right-0{right:0px}.top-0{top:0px}.z-30{z-index:30}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.my-1{margin-top:0.25rem;margin-bottom:0.25rem}.mb-1{margin-bottom:0.25rem}.mb-2{margin-bottom:0.5rem}.mr-1{margin-right:0.25rem}.mr-2{margin-right:0.5rem}.mt-2{margin-top:0.5rem}.mt-0\.5{margin-top:0.125rem}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-11{height:2.75rem}.h-8{height:2rem}.h-4{height:1rem}.max-h-24{max-height:6rem}.max-h-60{max-height:15rem}.max-h-\[90vh\]{max-height:90vh}.max-h-\[92vh\]{max-height:92vh}.min-h-screen{min-height:100vh}.w-11{width:2.75rem}.w-4{width:1rem}.w-56{width:14rem}.w-8{width:2rem}.w-full{width:100%}.w-12{width:3rem}.w-20{width:5rem}.w-28{width:7rem}.w-32{width:8rem}.w-36{width:9rem}.w-40{width:10rem}.w-44{width:11rem}.min-w-\[200px\]{min-width:200px}.min-w-full{min-width:100%}.max-w-7xl{max-width:80rem}.max-w-\[92vw\]{max-width:92vw}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.max-w-sm{max-width:24rem}.max-w-xl{max-width:36rem}.shrink-0{flex-shrink:0}.flex-grow{flex-grow:1}.-translate-x-1\/2{--tw-translate-x:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-3\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.875rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.divide-y > :not([hidden]) ~ :not([hidden]){--tw-divide-y-reverse:0;border-top-width:calc(1px * calc(1 - var(--tw-divide-y-reverse)));border-bottom-width:calc(1px * var(--tw-divide-y-reverse))}.divide-slate-200 > :not([hidden]) ~ :not([hidden]){--tw-divide-opacity:1;border-color:rgb(226 232 240 / var(--tw-divide-opacity, 1))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.whitespace-nowrap{white-space:nowrap}.rounded{border-radius:0.25rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-md{border-radius:0.375rem}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-b-2{border-bottom-width:2px}.border-b-4{border-bottom-width:4px}.border-t{border-top-width:1px}.border-amber-400\/30{border-color:rgb(251 191 36 / 0.3)}.border-catholic-gold{--tw-border-opacity:1;border-color:rgb(212 175 55 / var(--tw-border-opacity, 1))}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}.border-emerald-600{--tw-border-opacity:1;border-color:rgb(5 150 105 / var(--tw-border-opacity, 1))}.border-rose-200{--tw-border-opacity:1;border-color:rgb(254 205 211 / var(--tw-border-opacity, 1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249 / var(--tw-border-opacity, 1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240 / var(--tw-border-opacity, 1))}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225 / var(--tw-border-opacity, 1))}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85 / var(--tw-border-opacity, 1))}.border-white{--tw-border-opacity:1;border-color:rgb(255 255 255 / var(--tw-border-opacity, 1))}.border-white\/15{border-color:rgb(255 255 255 / 0.15)}.border-white\/20{border-color:rgb(255 255 255 / 0.2)}.border-amber-200{--tw-border-opacity:1;border-color:rgb(253 230 138 / var(--tw-border-opacity, 1))}.border-blue-200{--tw-border-opacity:1;border-color:rgb(191 219 254 / var(--tw-border-opacity, 1))}.border-cyan-200{--tw-border-opacity:1;border-color:rgb(165 243 252 / var(--tw-border-opacity, 1))}.border-purple-200{--tw-border-opacity:1;border-color:rgb(233 213 255 / var(--tw-border-opacity, 1))}.border-red-200{--tw-border-opacity:1;border-color:rgb(254 202 202 / var(--tw-border-opacity, 1))}.border-emerald-400\/30{border-color:rgb(52 211 153 / 0.3)}.bg-catholic-lightBg{--tw-bg-opacity:1;background-color:rgb(244 247 250 / var(--tw-bg-opacity, 1))}.bg-amber-50\/50{background-color:rgb(255 251 235 / 0.5)}.bg-amber-500\/20{background-color:rgb(245 158 11 / 0.2)}.bg-amber-600{--tw-bg-opacity:1;background-color:rgb(217 119 6 / var(--tw-bg-opacity, 1))}.bg-catholic-blue{--tw-bg-opacity:1;background-color:rgb(44 77 117 / var(--tw-bg-opacity, 1))}.bg-catholic-gold{--tw-bg-opacity:1;background-color:rgb(212 175 55 / var(--tw-bg-opacity, 1))}.bg-catholic-navy{--tw-bg-opacity:1;background-color:rgb(27 54 93 / var(--tw-bg-opacity, 1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.bg-emerald-800{--tw-bg-opacity:1;background-color:rgb(6 95 70 / var(--tw-bg-opacity, 1))}.bg-rose-50{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.bg-rose-700{--tw-bg-opacity:1;background-color:rgb(190 18 60 / var(--tw-bg-opacity, 1))}.bg-rose-800{--tw-bg-opacity:1;background-color:rgb(159 18 57 / var(--tw-bg-opacity, 1))}.bg-sky-600{--tw-bg-opacity:1;background-color:rgb(2 132 199 / var(--tw-bg-opacity, 1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.bg-slate-900\/60{background-color:rgb(15 23 42 / 0.6)}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/10{background-color:rgb(255 255 255 / 0.1)}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.bg-blue-50{--tw-bg-opacity:1;background-color:rgb(239 246 255 / var(--tw-bg-opacity, 1))}.bg-cyan-100{--tw-bg-opacity:1;background-color:rgb(207 250 254 / var(--tw-bg-opacity, 1))}.bg-purple-100{--tw-bg-opacity:1;background-color:rgb(243 232 255 / var(--tw-bg-opacity, 1))}.bg-red-50{--tw-bg-opacity:1;background-color:rgb(254 242 242 / var(--tw-bg-opacity, 1))}.bg-slate-50\/70{background-color:rgb(248 250 252 / 0.7)}.bg-emerald-500\/20{background-color:rgb(16 185 129 / 0.2)}.p-1{padding:0.25rem}.p-1\.5{padding:0.375rem}.p-2{padding:0.5rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.py-4{padding-top:1rem;padding-bottom:1rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.pt-2{padding-top:0.5rem}.text-left{text-align:left}.text-center{text-align:center}.text-2xl{font-size:1.5rem;line-height:2rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-semibold{font-weight:600}.font-medium{font-weight:500}.uppercase{text-transform:uppercase}.leading-none{line-height:1}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-0.025em}.tracking-wider{letter-spacing:0.05em}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.text-amber-100{--tw-text-opacity:1;color:rgb(254 243 199 / var(--tw-text-opacity, 1))}.text-amber-200{--tw-text-opacity:1;color:rgb(253 230 138 / var(--tw-text-opacity, 1))}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77 / var(--tw-text-opacity, 1))}.text-amber-600{--tw-text-opacity:1;color:rgb(217 119 6 / var(--tw-text-opacity, 1))}.text-blue-600{--tw-text-opacity:1;color:rgb(37 99 235 / var(--tw-text-opacity, 1))}.text-catholic-gold{--tw-text-opacity:1;color:rgb(212 175 55 / var(--tw-text-opacity, 1))}.text-catholic-navy{--tw-text-opacity:1;color:rgb(27 54 93 / var(--tw-text-opacity, 1))}.text-emerald-100{--tw-text-opacity:1;color:rgb(209 250 229 / var(--tw-text-opacity, 1))}.text-emerald-200{--tw-text-opacity:1;color:rgb(167 243 208 / var(--tw-text-opacity, 1))}.text-emerald-600{--tw-text-opacity:1;color:rgb(5 150 105 / var(--tw-text-opacity, 1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.text-emerald-800{--tw-text-opacity:1;color:rgb(6 95 70 / var(--tw-text-opacity, 1))}.text-emerald-900{--tw-text-opacity:1;color:rgb(6 78 59 / var(--tw-text-opacity, 1))}.text-indigo-600{--tw-text-opacity:1;color:rgb(79 70 229 / var(--tw-text-opacity, 1))}.text-purple-600{--tw-text-opacity:1;color:rgb(147 51 234 / var(--tw-text-opacity, 1))}.text-red-600{--tw-text-opacity:1;color:rgb(220 38 38 / var(--tw-text-opacity, 1))}.text-rose-200{--tw-text-opacity:1;color:rgb(254 205 211 / var(--tw-text-opacity, 1))}.text-rose-600{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}.text-rose-800{--tw-text-opacity:1;color:rgb(159 18 57 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-teal-600{--tw-text-opacity:1;color:rgb(13 148 136 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-cyan-800{--tw-text-opacity:1;color:rgb(21 94 117 / var(--tw-text-opacity, 1))}.text-purple-800{--tw-text-opacity:1;color:rgb(107 33 168 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183 / var(--tw-text-opacity, 1))}.text-emerald-400{--tw-text-opacity:1;color:rgb(52 211 153 / var(--tw-text-opacity, 1))}.shadow{--tw-shadow:0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color), 0 1px 2px -1px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.outline-none{outline:2px solid transparent;outline-offset:2px}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-colors{transition-property:color, background-color, border-color, fill, stroke, -webkit-text-decoration-color;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, -webkit-text-decoration-color;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.file\:mr-3::file-selector-button{margin-right:0.75rem}.file\:rounded-lg::file-selector-button{border-radius:0.5rem}.file\:border-0::file-selector-button{border-width:0px}.file\:bg-catholic-navy::file-selector-button{--tw-bg-opacity:1;background-color:rgb(27 54 93 / var(--tw-bg-opacity, 1))}.file\:px-3::file-selector-button{padding-left:0.75rem;padding-right:0.75rem}.file\:py-2::file-selector-button{padding-top:0.5rem;padding-bottom:0.5rem}.file\:text-xs::file-selector-button{font-size:0.75rem;line-height:1rem}.file\:font-semibold::file-selector-button{font-weight:600}.file\:text-white::file-selector-button{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.hover\:bg-amber-700:hover{--tw-bg-opacity:1;background-color:rgb(180 83 9 / var(--tw-bg-opacity, 1))}.hover\:bg-catholic-blue:hover{--tw-bg-opacity:1;background-color:rgb(44 77 117 / var(--tw-bg-opacity, 1))}.hover\:bg-catholic-goldHover:hover{--tw-bg-opacity:1;background-color:rgb(181 146 38 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-50:hover{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-700:hover{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.hover\:bg-red-50:hover{--tw-bg-opacity:1;background-color:rgb(254 242 242 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-800:hover{--tw-bg-opacity:1;background-color:rgb(159 18 57 / var(--tw-bg-opacity, 1))}.hover\:bg-sky-700:hover{--tw-bg-opacity:1;background-color:rgb(3 105 161 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-100:hover{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-700:hover{--tw-bg-opacity:1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.hover\:bg-white\/20:hover{background-color:rgb(255 255 255 / 0.2)}.hover\:bg-amber-100:hover{--tw-bg-opacity:1;background-color:rgb(254 243 199 / var(--tw-bg-opacity, 1))}.hover\:bg-blue-100:hover{--tw-bg-opacity:1;background-color:rgb(219 234 254 / var(--tw-bg-opacity, 1))}.hover\:bg-red-100:hover{--tw-bg-opacity:1;background-color:rgb(254 226 226 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-100\/80:hover{background-color:rgb(241 245 249 / 0.8)}.hover\:text-catholic-navy:hover{--tw-text-opacity:1;color:rgb(27 54 93 / var(--tw-text-opacity, 1))}.hover\:text-slate-800:hover{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.hover\:underline:hover{-webkit-text-decoration-line:underline;text-decoration-line:underline}.hover\:file\:bg-catholic-blue::file-selector-button:hover{--tw-bg-opacity:1;background-color:rgb(44 77 117 / var(--tw-bg-opacity, 1))}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.focus\:ring-catholic-navy:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(27 54 93 / var(--tw-ring-opacity, 1))}.focus\:ring-emerald-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(16 185 129 / var(--tw-ring-opacity, 1))}@media (min-width: 640px){.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.sm\:gap-2{gap:0.5rem}.sm\:p-4{padding:1rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:py-4{padding-top:1rem;padding-bottom:1rem}.sm\:py-6{padding-top:1.5rem;padding-bottom:1.5rem}.sm\:text-2xl{font-size:1.5rem;line-height:2rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}}@media (min-width: 1024px){.lg\:w-auto{width:auto}.lg\:grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.lg\:flex-row{flex-direction:row}.lg\:justify-end{justify-content:flex-end}.lg\:px-8{padding-left:2rem;padding-right:2rem}}@media (min-width: 1280px){.xl\:grid-cols-7{grid-template-columns:repeat(7, minmax(0, 1fr))}}</style></head>
 <body class="bg-catholic-lightBg min-h-screen flex flex-col text-slate-800">
 
     <!-- BANNER DE INSTALAÇÃO RÁPIDA -->
@@ -138,9 +970,7 @@
                     <div>
                         <h1 class="text-lg sm:text-2xl font-bold tracking-tight flex flex-wrap items-center gap-2">
                             <span>Agenda PASCOM</span>
-                            <span id="syncBadge" class="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30 flex items-center gap-1">
-                                <i class="fa-solid fa-mobile-screen text-amber-300"></i> Local
-                            </span>
+                            <span id="syncBadge" class="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center gap-1"><i class="fa-solid fa-cloud-check text-emerald-400"></i> Nuvem Ativa</span>
                         </h1>
                     </div>
                 </div>
@@ -172,7 +1002,7 @@
                     <button type="button" onclick="toggleExportMenu()" class="px-3 py-2 bg-white/10 hover:bg-white/20 text-white font-semibold text-xs rounded-lg shadow flex items-center gap-1.5 transition-all border border-white/20">
                         <i class="fa-solid fa-ellipsis-vertical"></i> Mais
                     </button>
-                    <div id="exportDropdown" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-slate-200 z-50 py-1.5 text-slate-700 text-xs">
+                    <div id="exportDropdown" class="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-slate-200 z-50 py-1.5 text-slate-700 text-xs hidden">
                         <button type="button" onclick="exportCSV()" class="w-full text-left px-4 py-2.5 hover:bg-slate-100 flex items-center gap-2">
                             <i class="fa-solid fa-file-excel text-emerald-600 w-4"></i> Exportar Excel (.csv)
                         </button>
@@ -180,10 +1010,16 @@
                             <i class="fa-solid fa-download text-blue-600 w-4"></i> Backup Completo (.json)
                         </button>
                         <button type="button" onclick="downloadStandaloneAppHtml()" class="w-full text-left px-4 py-2.5 hover:bg-slate-100 flex items-center gap-2">
-                            <i class="fa-solid fa-code text-indigo-600 w-4"></i> Baixar App (.html)
+                            <i class="fa-solid fa-code text-indigo-600 w-4"></i> Baixar App (index.html)
+                        </button>
+                        <button type="button" onclick="downloadManifestJson()" class="w-full text-left px-4 py-2 hover:bg-slate-100 flex items-center gap-2 text-slate-600">
+                            <i class="fa-solid fa-file-code text-teal-600 w-4"></i> Baixar manifest.json
+                        </button>
+                        <button type="button" onclick="downloadServiceWorkerJs()" class="w-full text-left px-4 py-2 hover:bg-slate-100 flex items-center gap-2 text-slate-600">
+                            <i class="fa-solid fa-gears text-purple-600 w-4"></i> Baixar sw.js
                         </button>
                         <button type="button" onclick="downloadGitHubPwaBundle()" class="w-full text-left px-4 py-2.5 hover:bg-slate-100 flex items-center gap-2 font-semibold text-catholic-navy">
-                            <i class="fa-brands fa-github text-slate-800 w-4"></i> Baixar Pacote GitHub (5 Arq.)
+                            <i class="fa-brands fa-github text-slate-800 w-4"></i> Baixar Todos (5 Arquivos)
                         </button>
                         <button type="button" onclick="downloadSinglePngIcon(192)" class="w-full text-left px-4 py-2 hover:bg-slate-100 flex items-center gap-2 text-slate-600">
                             <i class="fa-regular fa-image text-amber-600 w-4"></i> Baixar icon-192.png
@@ -258,9 +1094,7 @@
 
                 <div>
                     <label for="filterCategory" class="block text-[11px] font-semibold text-slate-600 mb-1">Categoria</label>
-                    <select id="filterCategory" onchange="render()" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-catholic-navy outline-none">
-                        <option value="all">Todas Categorias</option>
-                    </select>
+                    <select id="filterCategory" onchange="render()" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-catholic-navy outline-none"><option value="all">Todas Categorias</option><option value="Liturgia">Liturgia</option><option value="PASCOM">PASCOM</option><option value="Arquidiocese">Arquidiocese</option><option value="Catequese">Catequese</option><option value="ECC / Família">ECC / Família</option><option value="RCC">RCC</option><option value="CNBB">CNBB</option></select>
                 </div>
 
                 <div>
@@ -282,12 +1116,195 @@
 
         <!-- CONTADOR DE EVENTOS -->
         <div class="flex flex-wrap justify-between items-center gap-2 text-xs font-semibold text-slate-600 px-1">
-            <span id="eventCountBadge">0 eventos encontrados</span>
+            <span id="eventCountBadge">4 eventos encontrados</span>
             <span id="completedCountBadge" class="text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">0 concluídos</span>
         </div>
 
         <!-- LISTA DE EVENTOS -->
-        <div id="eventsContainer"></div>
+        <div id="eventsContainer">
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="overflow-x-auto table-scroll-container">
+                        <table class="min-w-full divide-y divide-slate-200 text-xs sm:text-sm">
+                            <thead class="bg-catholic-navy text-white">
+                                <tr>
+                                    <th class="px-3 py-3 text-center font-bold w-12" title="Marcar como concluído">Status</th>
+                                    <th class="px-3 py-3 text-left font-bold w-28">Data</th>
+                                    <th class="px-3 py-3 text-left font-bold min-w-[200px]">Evento</th>
+                                    <th class="px-3 py-3 text-left font-bold w-32">Categoria</th>
+                                    <th class="px-3 py-3 text-left font-bold w-40">Local</th>
+                                    <th class="px-3 py-3 text-left font-bold w-20">Hora</th>
+                                    <th class="px-3 py-3 text-left font-bold w-40">Tarefa</th>
+                                    <th class="px-3 py-3 text-left font-bold w-44">Responsável</th>
+                                    <th class="px-3 py-3 text-center font-bold w-36">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200 bg-white">
+            
+                    <tr class="bg-white hover:bg-slate-100/80 transition-colors">
+                        <td class="px-3 py-3 text-center">
+                            <input type="checkbox" onchange="toggleEventCompleted(101)" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer" title="Marcar evento como concluído">
+                        </td>
+                        <td class="px-3 py-3 font-bold text-catholic-navy whitespace-nowrap">
+                            24/01/2027
+                        </td>
+                        <td class="px-3 py-3">
+                            <div class="font-bold text-slate-800">Dia Mundial da Comunicação / Domingo da Palavra</div>
+                            <div class="text-xs text-slate-500 mt-0.5">Missa de envio e divulgação dos subsídios.</div>
+                        </td>
+                        <td class="px-3 py-3 whitespace-nowrap">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-100 text-cyan-800 border border-cyan-200">
+                                PASCOM
+                            </span>
+                        </td>
+                        <td class="px-3 py-3 text-slate-600">Igreja Matriz</td>
+                        <td class="px-3 py-3 font-medium text-slate-700 whitespace-nowrap">
+                            <i class="fa-regular fa-clock text-slate-400 mr-1"></i>19:00
+                        </td>
+                        <td class="px-3 py-3 text-slate-700 font-medium">Cobertura Fotográfica e Redes</td>
+                        <td class="px-3 py-3 text-slate-700 font-medium">Equipe PASCOM</td>
+                        <td class="px-3 py-3 text-center whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1">
+                                <button type="button" onclick="openNotificationModal(101)" title="Alerta na tela do dispositivo" class="p-1.5 rounded-md bg-amber-50 text-amber-600 hover:bg-amber-100 border border-amber-200">
+                                    <i class="fa-solid fa-bell"></i>
+                                </button>
+                                <button type="button" onclick="exportSingleICS(101)" title="Adicionar ao calendário (.ics)" class="p-1.5 rounded-md bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-200">
+                                    <i class="fa-solid fa-calendar-plus"></i>
+                                </button>
+                                <button type="button" onclick="openModal(101)" title="Editar Evento" class="p-1.5 rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                                <button type="button" onclick="askDeleteSingleEvent(101)" title="Excluir Evento" class="p-1.5 rounded-md bg-red-50 text-red-600 hover:bg-red-100 border border-red-200">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                
+                    <tr class="bg-slate-50/70 hover:bg-slate-100/80 transition-colors">
+                        <td class="px-3 py-3 text-center">
+                            <input type="checkbox" onchange="toggleEventCompleted(102)" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer" title="Marcar evento como concluído">
+                        </td>
+                        <td class="px-3 py-3 font-bold text-catholic-navy whitespace-nowrap">
+                            10/02/2027
+                        </td>
+                        <td class="px-3 py-3">
+                            <div class="font-bold text-slate-800">Quarta-feira de Cinzas (Abertura CF 2027)</div>
+                            <div class="text-xs text-slate-500 mt-0.5">Início da Quaresma e Campanha da Fraternidade.</div>
+                        </td>
+                        <td class="px-3 py-3 whitespace-nowrap">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-purple-100 text-purple-800 border border-purple-200">
+                                Liturgia
+                            </span>
+                        </td>
+                        <td class="px-3 py-3 text-slate-600">Matriz e Comunidades</td>
+                        <td class="px-3 py-3 font-medium text-slate-700 whitespace-nowrap">
+                            <i class="fa-regular fa-clock text-slate-400 mr-1"></i>19:30
+                        </td>
+                        <td class="px-3 py-3 text-slate-700 font-medium">Transmissão ao Vivo e Fotos</td>
+                        <td class="px-3 py-3 text-slate-700 font-medium">Coordenação PASCOM</td>
+                        <td class="px-3 py-3 text-center whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1">
+                                <button type="button" onclick="openNotificationModal(102)" title="Alerta na tela do dispositivo" class="p-1.5 rounded-md bg-amber-50 text-amber-600 hover:bg-amber-100 border border-amber-200">
+                                    <i class="fa-solid fa-bell"></i>
+                                </button>
+                                <button type="button" onclick="exportSingleICS(102)" title="Adicionar ao calendário (.ics)" class="p-1.5 rounded-md bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-200">
+                                    <i class="fa-solid fa-calendar-plus"></i>
+                                </button>
+                                <button type="button" onclick="openModal(102)" title="Editar Evento" class="p-1.5 rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                                <button type="button" onclick="askDeleteSingleEvent(102)" title="Excluir Evento" class="p-1.5 rounded-md bg-red-50 text-red-600 hover:bg-red-100 border border-red-200">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                
+                    <tr class="bg-white hover:bg-slate-100/80 transition-colors">
+                        <td class="px-3 py-3 text-center">
+                            <input type="checkbox" onchange="toggleEventCompleted(103)" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer" title="Marcar evento como concluído">
+                        </td>
+                        <td class="px-3 py-3 font-bold text-catholic-navy whitespace-nowrap">
+                            28/03/2027
+                        </td>
+                        <td class="px-3 py-3">
+                            <div class="font-bold text-slate-800">Domingo de Páscoa - Ressurreição do Senhor</div>
+                            <div class="text-xs text-slate-500 mt-0.5">Celebração Solene da Páscoa.</div>
+                        </td>
+                        <td class="px-3 py-3 whitespace-nowrap">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-purple-100 text-purple-800 border border-purple-200">
+                                Liturgia
+                            </span>
+                        </td>
+                        <td class="px-3 py-3 text-slate-600">Igreja Matriz</td>
+                        <td class="px-3 py-3 font-medium text-slate-700 whitespace-nowrap">
+                            <i class="fa-regular fa-clock text-slate-400 mr-1"></i>09:00
+                        </td>
+                        <td class="px-3 py-3 text-slate-700 font-medium">Transmissão, Foto e Reels</td>
+                        <td class="px-3 py-3 text-slate-700 font-medium">Equipe Geral PASCOM</td>
+                        <td class="px-3 py-3 text-center whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1">
+                                <button type="button" onclick="openNotificationModal(103)" title="Alerta na tela do dispositivo" class="p-1.5 rounded-md bg-amber-50 text-amber-600 hover:bg-amber-100 border border-amber-200">
+                                    <i class="fa-solid fa-bell"></i>
+                                </button>
+                                <button type="button" onclick="exportSingleICS(103)" title="Adicionar ao calendário (.ics)" class="p-1.5 rounded-md bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-200">
+                                    <i class="fa-solid fa-calendar-plus"></i>
+                                </button>
+                                <button type="button" onclick="openModal(103)" title="Editar Evento" class="p-1.5 rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                                <button type="button" onclick="askDeleteSingleEvent(103)" title="Excluir Evento" class="p-1.5 rounded-md bg-red-50 text-red-600 hover:bg-red-100 border border-red-200">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                
+                    <tr class="bg-slate-50/70 hover:bg-slate-100/80 transition-colors">
+                        <td class="px-3 py-3 text-center">
+                            <input type="checkbox" onchange="toggleEventCompleted(104)" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer" title="Marcar evento como concluído">
+                        </td>
+                        <td class="px-3 py-3 font-bold text-catholic-navy whitespace-nowrap">
+                            16/05/2027
+                        </td>
+                        <td class="px-3 py-3">
+                            <div class="font-bold text-slate-800">58º Dia Mundial das Comunicações Sociais</div>
+                            <div class="text-xs text-slate-500 mt-0.5">Celebração especial com bênção dos comunicadores.</div>
+                        </td>
+                        <td class="px-3 py-3 whitespace-nowrap">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-100 text-cyan-800 border border-cyan-200">
+                                PASCOM
+                            </span>
+                        </td>
+                        <td class="px-3 py-3 text-slate-600">Matriz</td>
+                        <td class="px-3 py-3 font-medium text-slate-700 whitespace-nowrap">
+                            <i class="fa-regular fa-clock text-slate-400 mr-1"></i>19:00
+                        </td>
+                        <td class="px-3 py-3 text-slate-700 font-medium">Vídeo Testemunhal e Liturgia</td>
+                        <td class="px-3 py-3 text-slate-700 font-medium">Equipe Audiovisual</td>
+                        <td class="px-3 py-3 text-center whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1">
+                                <button type="button" onclick="openNotificationModal(104)" title="Alerta na tela do dispositivo" class="p-1.5 rounded-md bg-amber-50 text-amber-600 hover:bg-amber-100 border border-amber-200">
+                                    <i class="fa-solid fa-bell"></i>
+                                </button>
+                                <button type="button" onclick="exportSingleICS(104)" title="Adicionar ao calendário (.ics)" class="p-1.5 rounded-md bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-200">
+                                    <i class="fa-solid fa-calendar-plus"></i>
+                                </button>
+                                <button type="button" onclick="openModal(104)" title="Editar Evento" class="p-1.5 rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                                <button type="button" onclick="askDeleteSingleEvent(104)" title="Excluir Evento" class="p-1.5 rounded-md bg-red-50 text-red-600 hover:bg-red-100 border border-red-200">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
     </main>
 
     <!-- MODAL DE CRIAR / EDITAR EVENTO -->
@@ -295,7 +1312,7 @@
         <div class="bg-white rounded-xl shadow-2xl max-w-xl w-full overflow-hidden border border-slate-200 flex flex-col max-h-[92vh]">
             <div class="bg-catholic-navy px-5 py-3.5 text-white flex justify-between items-center border-b-2 border-catholic-gold shrink-0">
                 <h3 id="modalTitle" class="font-bold text-base sm:text-lg">Novo Evento Pastoral</h3>
-                <button type="button" onclick="closeModal()" class="text-slate-300 hover:text-white text-2xl leading-none">&times;</button>
+                <button type="button" onclick="closeModal()" class="text-slate-300 hover:text-white text-2xl leading-none">×</button>
             </div>
 
             <form onsubmit="saveEvent(event)" class="p-5 space-y-3.5 text-sm overflow-y-auto">
@@ -303,13 +1320,13 @@
 
                 <div>
                     <label class="block font-semibold text-slate-700 mb-1">Título do Evento *</label>
-                    <input type="text" id="evTitle" required placeholder="Ex: Missa Solene do Padroeiro" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-catholic-navy outline-none">
+                    <input type="text" id="evTitle" required="" placeholder="Ex: Missa Solene do Padroeiro" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-catholic-navy outline-none">
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                         <label class="block font-semibold text-slate-700 mb-1">Data *</label>
-                        <input type="date" id="evDate" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-catholic-navy outline-none">
+                        <input type="date" id="evDate" required="" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-catholic-navy outline-none">
                     </div>
                     <div>
                         <label class="block font-semibold text-slate-700 mb-1">Hora</label>
@@ -342,264 +1359,174 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block font-semibold text-slate-700 mb-1">Local</label>
-                        <input type="text" id="evLocation" placeholder="Ex: Matriz / Comunidade..." class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-catholic-navy outline-none">
+                        <input type="text" id="evLocation" placeholder="Ex: Igreja Matriz" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-catholic-navy outline-none">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 mb-1">Tarefa / Escala</label>
-                        <input type="text" id="evTask" placeholder="Ex: Fotografia, Transmissão, Som..." class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-catholic-navy outline-none">
-                    </div>
-                </div>
-
-                <!-- Seleção de Responsáveis -->
-                <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200 space-y-2.5">
-                    <div class="flex items-center justify-between">
-                        <span class="font-bold text-xs text-catholic-navy uppercase tracking-wider flex items-center gap-1.5">
-                            <i class="fa-solid fa-user-check"></i> Responsáveis Escalados
-                        </span>
-                        <button type="button" onclick="openParticipantsModal()" class="text-xs text-catholic-blue hover:underline font-semibold">
-                            + Gerenciar Equipe
-                        </button>
-                    </div>
-                    <div id="modalParticipantsChecklist" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto"></div>
-                    <div>
-                        <label class="block text-[11px] font-medium text-slate-600 mb-1">Ou digite nome(s) manualmente</label>
-                        <input type="text" id="evRespName" placeholder="Ex: Maria, João / Equipe PASCOM" class="w-full px-3 py-1.5 border border-slate-300 rounded-md text-xs outline-none focus:ring-2 focus:ring-catholic-navy">
+                        <label class="block font-semibold text-slate-700 mb-1">Tarefa / Cobertura</label>
+                        <input type="text" id="evTask" placeholder="Ex: Transmissão, Fotos, Reels" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-catholic-navy outline-none">
                     </div>
                 </div>
 
                 <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block font-semibold text-slate-700">Responsável(is)</label>
+                        <button type="button" onclick="openParticipantsModal()" class="text-xs text-catholic-navy font-semibold hover:underline">
+                            + Gerenciar Equipe
+                        </button>
+                    </div>
+                    <input type="text" id="evRespName" placeholder="Selecione abaixo ou digite os nomes..." class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-catholic-navy outline-none mb-2">
+                    <div id="modalParticipantsChecklist" class="flex flex-wrap gap-1.5 p-2 bg-slate-50 rounded-lg border border-slate-200 max-h-24 overflow-y-auto"></div>
+                </div>
+
+                <div>
                     <label class="block font-semibold text-slate-700 mb-1">Observações / Detalhes</label>
-                    <textarea id="evDescription" rows="2" placeholder="Informações adicionais sobre cobertura, horário de chegada..." class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-catholic-navy outline-none resize-none"></textarea>
+                    <textarea id="evDescription" rows="2" placeholder="Informações adicionais..." class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-catholic-navy outline-none"></textarea>
                 </div>
 
                 <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
-                    <button type="button" onclick="closeModal()" class="px-4 py-2 border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-100 font-medium">Cancelar</button>
-                    <button type="submit" class="px-5 py-2 bg-catholic-navy hover:bg-slate-800 text-white font-semibold rounded-lg shadow">Salvar Evento</button>
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 bg-catholic-navy hover:bg-catholic-blue text-white font-bold rounded-lg shadow">Salvar Evento</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- MODAL DE GERENCIAMENTO DA EQUIPE / PARTICIPANTES -->
-    <div id="participantsModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+    <!-- MODAL DE GERENCIAMENTO DA EQUIPE -->
+    <div id="participantsModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 flex flex-col max-h-[90vh]">
             <div class="bg-catholic-navy px-5 py-3.5 text-white flex justify-between items-center border-b-2 border-catholic-gold">
-                <h3 class="font-bold text-base flex items-center gap-2"><i class="fa-solid fa-users"></i> Equipe PASCOM</h3>
-                <button type="button" onclick="closeParticipantsModal()" class="text-slate-300 hover:text-white text-xl">&times;</button>
+                <h3 class="font-bold text-base"><i class="fa-solid fa-users mr-2 text-catholic-gold"></i>Equipe PASCOM</h3>
+                <button type="button" onclick="closeParticipantsModal()" class="text-slate-300 hover:text-white text-2xl leading-none">×</button>
             </div>
-            <div class="p-5 space-y-4 text-xs">
-                <form onsubmit="addParticipant(event)" class="space-y-2 bg-slate-50 p-3 rounded-lg border border-slate-200">
-                    <p class="font-bold text-catholic-navy">Cadastrar Novo Agente</p>
-                    <input type="text" id="newPartName" required placeholder="Nome completo *" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none">
-                    <div class="grid grid-cols-2 gap-2">
-                        <input type="text" id="newPartRole" placeholder="Função (Ex: Foto, Arte)" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none">
-                        <input type="text" id="newPartPhone" placeholder="Telefone" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none">
+            <div class="p-5 space-y-4 overflow-y-auto text-sm">
+                <form onsubmit="addParticipant(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-slate-50 p-3 rounded-lg border border-slate-200">
+                    <input type="text" id="newPartName" required="" placeholder="Nome *" class="px-2.5 py-2 border border-slate-300 rounded-lg text-xs">
+                    <input type="text" id="newPartRole" placeholder="Função (Ex: Foto)" class="px-2.5 py-2 border border-slate-300 rounded-lg text-xs">
+                    <div class="flex gap-1.5">
+                        <input type="text" id="newPartPhone" placeholder="WhatsApp" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs">
+                        <button type="submit" class="px-3 py-2 bg-catholic-navy text-white font-bold rounded-lg text-xs shrink-0">Adicionar</button>
                     </div>
-                    <button type="submit" class="w-full py-2 bg-catholic-navy text-white font-semibold rounded-lg hover:bg-slate-800">
-                        Adicionar à Equipe
-                    </button>
                 </form>
-
-                <div>
-                    <p class="font-bold text-slate-700 mb-2">Agentes Cadastrados</p>
-                    <div id="participantsListContainer" class="space-y-1.5 max-h-56 overflow-y-auto"></div>
-                </div>
+                <div id="participantsListContainer" class="space-y-2 max-h-60 overflow-y-auto"></div>
             </div>
         </div>
     </div>
 
-    <!-- MODAL DE LEMBRETE DIRETO NA TELA DO DISPOSITIVO -->
-    <div id="notificationModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
-            <div class="bg-amber-600 px-5 py-3.5 text-white flex justify-between items-center">
-                <h3 class="font-bold text-base flex items-center gap-2"><i class="fa-solid fa-bell"></i> Alerta na Tela do Dispositivo</h3>
-                <button type="button" onclick="closeNotificationModal()" class="text-amber-100 hover:text-white text-xl">&times;</button>
-            </div>
-            <div class="p-5 space-y-4 text-xs">
-                <div class="bg-amber-50 border-l-4 border-amber-500 p-3 rounded text-amber-950">
-                    <p class="font-bold text-sm" id="notifEventTitle">Evento</p>
-                    <p class="text-amber-800 mt-0.5" id="notifEventDate">Data e Local</p>
-                    <p class="text-amber-800 mt-0.5" id="notifEventResp">Responsáveis</p>
-                </div>
-
-                <div>
-                    <label class="block font-semibold text-slate-700 mb-1">Quando exibir o alerta na tela do celular?</label>
-                    <select id="notifLeadTime" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white outline-none focus:ring-2 focus:ring-amber-500">
-                        <option value="now">Agora mesmo (testar notificação na tela)</option>
-                        <option value="15m">15 minutos antes do evento</option>
-                        <option value="1h">1 hora antes do evento</option>
-                        <option value="1d" selected>1 dia antes do evento</option>
-                        <option value="2d">2 dias antes do evento</option>
-                    </select>
-                </div>
-
-                <p class="text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-                    <i class="fa-solid fa-circle-info text-catholic-navy mr-1"></i>
-                    Ao confirmar, o navegador solicitará permissão para exibir o alerta diretamente na barra de notificações do seu celular/computador.
-                </p>
-
-                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
-                    <button type="button" onclick="closeNotificationModal()" class="px-4 py-2 border border-slate-300 rounded-lg text-slate-700 font-medium">Cancelar</button>
-                    <button type="button" onclick="triggerDeviceNotification()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg shadow flex items-center gap-1.5">
-                        <i class="fa-solid fa-bell"></i> Ativar Alerta na Tela
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- MODAL DE IMPORTAÇÃO DE PLANILHA EXCEL / CSV / JSON -->
-    <div id="importModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <!-- MODAL DE IMPORTAÇÃO -->
+    <div id="importModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
         <div class="bg-white rounded-xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200">
             <div class="bg-catholic-navy px-5 py-3.5 text-white flex justify-between items-center border-b-2 border-catholic-gold">
-                <h3 class="font-bold text-base flex items-center gap-2"><i class="fa-solid fa-file-excel text-emerald-400"></i> Importar Eventos (Excel / CSV)</h3>
-                <button type="button" onclick="closeImportModal()" class="text-slate-300 hover:text-white text-xl">&times;</button>
+                <h3 class="font-bold text-base"><i class="fa-solid fa-file-import mr-2 text-catholic-gold"></i>Importar Planilha ou Backup</h3>
+                <button type="button" onclick="closeImportModal()" class="text-slate-300 hover:text-white text-2xl leading-none">×</button>
             </div>
-            <div class="p-5 space-y-4 text-xs text-slate-700 max-h-[82vh] overflow-y-auto">
-                <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 space-y-2">
-                    <p class="font-bold text-catholic-navy"><i class="fa-solid fa-table mr-1"></i> Formato esperado na planilha Excel (.xlsx ou .csv):</p>
-                    <p>A primeira linha da planilha deve conter os nomes das colunas abaixo:</p>
-                    <div class="overflow-x-auto bg-white rounded border border-blue-200 p-2 font-mono text-[11px]">
-                        Data | Hora | Evento | Categoria | Local | Tarefa | Responsavel | Descricao
-                    </div>
-                    <ul class="list-disc pl-4 space-y-1 text-[11px] text-slate-600">
-                        <li><strong>Data (obrigatória):</strong> formato <code>DD/MM/AAAA</code> (ex: <code>15/08/2027</code>) ou <code>AAAA-MM-DD</code>.</li>
-                        <li><strong>Evento (obrigatório):</strong> título da celebração ou atividade.</li>
-                        <li><strong>Demais colunas (opcionais):</strong> podem ficar em branco se não houver informação.</li>
-                    </ul>
-                    <button type="button" onclick="downloadImportTemplateCSV()" class="mt-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg inline-flex items-center gap-1.5">
-                        <i class="fa-solid fa-download"></i> Baixar Planilha Modelo (.csv)
-                    </button>
+            <div class="p-5 space-y-4 text-sm">
+                <p class="text-xs text-slate-600">Selecione um arquivo Excel (<code>.xlsx</code>, <code>.xls</code>), <code>.csv</code> ou backup <code>.json</code> contendo as colunas <strong>Data</strong> e <strong>Evento</strong>.</p>
+                <div class="flex items-center justify-between gap-2">
+                    <input type="file" id="importFileInput" accept=".xlsx,.xls,.csv,.json" onchange="handleImportFile(event)" class="text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-catholic-navy file:text-white hover:file:bg-catholic-blue">
+                    <button type="button" onclick="downloadImportTemplateCSV()" class="text-xs text-catholic-navy font-semibold hover:underline shrink-0">Baixar Modelo CSV</button>
                 </div>
-
-                <div class="border-2 border-dashed border-slate-300 rounded-xl p-5 text-center space-y-2 bg-slate-50">
-                    <i class="fa-solid fa-cloud-arrow-up text-3xl text-catholic-navy"></i>
-                    <p class="font-semibold text-slate-700">Selecione o arquivo (.xlsx, .xls, .csv ou .json)</p>
-                    <input type="file" id="importFileInput" accept=".xlsx,.xls,.csv,.json" onchange="handleImportFile(event)" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-catholic-navy file:text-white hover:file:bg-slate-800 cursor-pointer">
-                </div>
-
-                <div id="importPreviewBox" class="hidden bg-emerald-50 border border-emerald-200 rounded-lg p-3 space-y-2">
-                    <p id="importPreviewSummary" class="font-bold text-emerald-900"></p>
-                    <div class="flex justify-end gap-2">
-                        <button type="button" onclick="closeImportModal()" class="px-3 py-1.5 border border-slate-300 rounded-lg bg-white text-slate-700">Cancelar</button>
-                        <button type="button" onclick="confirmImportEvents()" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg">Confirmar Importação</button>
-                    </div>
+                <div id="importPreviewBox" class="hidden bg-emerald-50 border border-emerald-200 p-3 rounded-lg flex items-center justify-between">
+                    <span id="importPreviewSummary" class="text-xs font-bold text-emerald-800"></span>
+                    <button type="button" onclick="confirmImportEvents()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs">Confirmar Importação</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- MODAL DE EXCLUIR EVENTOS CONCLUÍDOS -->
-    <div id="deleteCompletedModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200">
-            <div class="bg-rose-700 px-5 py-3.5 text-white flex justify-between items-center">
-                <h3 class="font-bold text-base flex items-center gap-2"><i class="fa-solid fa-trash-can"></i> Excluir Eventos Concluídos</h3>
-                <button type="button" onclick="closeDeleteCompletedModal()" class="text-rose-100 hover:text-white text-xl">&times;</button>
+    <!-- MODAL DE EVENTOS CONCLUÍDOS -->
+    <div id="deleteCompletedModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 flex flex-col max-h-[90vh]">
+            <div class="bg-rose-800 px-5 py-3.5 text-white flex justify-between items-center">
+                <h3 class="font-bold text-base"><i class="fa-solid fa-check-double mr-2"></i>Limpar Eventos Concluídos</h3>
+                <button type="button" onclick="closeDeleteCompletedModal()" class="text-rose-200 hover:text-white text-2xl leading-none">×</button>
             </div>
-            <div class="p-5 space-y-3 text-xs">
-                <div class="flex items-center justify-between bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-                    <label class="flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+            <div class="p-5 space-y-3 text-xs overflow-y-auto">
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                    <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
                         <input type="checkbox" id="selectAllCompletedChk" onchange="toggleSelectAllCompleted(this.checked)" class="rounded text-rose-600">
-                        Selecionar todos os listados
+                        Selecionar todos
                     </label>
-                    <label class="flex items-center gap-1.5 text-slate-600 cursor-pointer">
+                    <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
                         <input type="checkbox" id="includePastDatesChk" onchange="renderCompletedSelectorList()" class="rounded text-rose-600">
                         Incluir datas anteriores a hoje
                     </label>
                 </div>
-
-                <div id="completedSelectorList" class="max-h-60 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-lg"></div>
-
-                <div id="deleteCompletedConfirmBox" class="hidden bg-rose-50 border border-rose-300 text-rose-900 p-3 rounded-lg space-y-2">
-                    <p class="font-bold" id="deleteCompletedConfirmText">Deseja realmente excluir os eventos selecionados?</p>
+                <div id="completedSelectorList" class="divide-y divide-slate-200 border border-slate-200 rounded-lg max-h-60 overflow-y-auto"></div>
+                <div id="deleteCompletedConfirmBox" class="hidden bg-rose-50 border border-rose-200 p-3 rounded-lg space-y-2">
+                    <p id="deleteCompletedConfirmText" class="font-bold text-rose-800"></p>
                     <div class="flex justify-end gap-2">
-                        <button type="button" onclick="cancelDeleteCompletedConfirm()" class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-slate-700 font-medium">Voltar</button>
-                        <button type="button" onclick="executeDeleteSelectedCompleted()" class="px-4 py-1.5 bg-rose-700 hover:bg-rose-800 text-white font-bold rounded-lg">Sim, Excluir Agora</button>
+                        <button type="button" onclick="cancelDeleteCompletedConfirm()" class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg font-semibold">Voltar</button>
+                        <button type="button" onclick="executeDeleteSelectedCompleted()" class="px-3 py-1.5 bg-rose-700 text-white rounded-lg font-bold">Sim, Excluir</button>
                     </div>
                 </div>
-
-                <div id="deleteCompletedActionsRow" class="flex justify-end gap-2 pt-2 border-t border-slate-100">
-                    <button type="button" onclick="closeDeleteCompletedModal()" class="px-4 py-2 border border-slate-300 rounded-lg text-slate-700 font-medium">Fechar</button>
-                    <button type="button" onclick="requestDeleteCompletedConfirm()" class="px-4 py-2 bg-rose-700 hover:bg-rose-800 text-white font-bold rounded-lg shadow">
-                        Excluir Selecionados
-                    </button>
+                <div id="deleteCompletedActionsRow" class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeDeleteCompletedModal()" class="px-4 py-2 bg-slate-100 rounded-lg font-semibold">Fechar</button>
+                    <button type="button" onclick="requestDeleteCompletedConfirm()" class="px-4 py-2 bg-rose-700 hover:bg-rose-800 text-white rounded-lg font-bold">Excluir Selecionados</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- MODAL DE INSTALAÇÃO NO DISPOSITIVO -->
-    <div id="installHelpModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <!-- MODAL DE ALERTA / NOTIFICAÇÃO NA TELA -->
+    <div id="notificationModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
         <div class="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
-            <div class="bg-emerald-700 px-5 py-3.5 text-white flex justify-between items-center">
-                <h3 class="font-bold text-base flex items-center gap-2"><i class="fa-solid fa-mobile-screen-button"></i> Instalar Aplicativo</h3>
-                <button type="button" onclick="closeInstallHelpModal()" class="text-emerald-100 hover:text-white text-xl">&times;</button>
+            <div class="bg-amber-600 px-5 py-3.5 text-white flex justify-between items-center">
+                <h3 class="font-bold text-base"><i class="fa-solid fa-bell mr-2"></i>Alerta do Evento</h3>
+                <button type="button" onclick="closeNotificationModal()" class="text-amber-100 hover:text-white text-2xl leading-none">×</button>
             </div>
-            <div class="p-5 space-y-3.5 text-xs text-slate-700 leading-relaxed max-h-[82vh] overflow-y-auto">
-                <div id="nativePromptReadyBox" class="hidden bg-emerald-50 border border-emerald-300 text-emerald-950 p-3 rounded-lg space-y-2">
-                    <p class="font-bold text-sm flex items-center gap-1.5">
-                        <i class="fa-solid fa-circle-check text-emerald-600"></i> Instalação rápida disponível!
-                    </p>
-                    <p>Seu navegador está pronto para instalar a <strong>Agenda PASCOM</strong> diretamente como aplicativo.</p>
-                    <button type="button" onclick="triggerNativeInstallPrompt()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg shadow">
-                        Instalar Agora no Dispositivo
-                    </button>
+            <div class="p-5 space-y-3 text-xs">
+                <p id="notifEventTitle" class="font-bold text-sm text-slate-800"></p>
+                <p id="notifEventDate" class="text-slate-600"></p>
+                <p id="notifEventResp" class="text-slate-600"></p>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Quando disparar o alerta?</label>
+                    <select id="notifLeadTime" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
+                        <option value="now">Testar / Disparar Agora</option>
+                        <option value="15m">15 minutos antes</option>
+                        <option value="1h">1 hora antes</option>
+                        <option value="1d">1 dia antes</option>
+                        <option value="2d">2 dias antes</option>
+                    </select>
                 </div>
-                <div class="bg-slate-50 border border-slate-200 p-3 rounded-lg space-y-1.5">
-                    <p class="font-bold text-slate-800">Caso o botão direto não abra automaticamente:</p>
-                    <p>• <strong>Chrome / Edge (PC ou Android):</strong> clique no ícone <i class="fa-solid fa-download"></i> na barra de endereço ou em <strong>Menu (⋮) → Instalar aplicativo</strong>.</p>
-                    <p>• <strong>Safari (iPhone/iPad):</strong> toque em <strong>Compartilhar</strong> e depois em <strong>Adicionar à Tela de Início</strong>.</p>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- MODAL DE CONFIRMAÇÃO DE AÇÕES -->
-    <div id="confirmActionModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-xl shadow-2xl max-w-sm w-full overflow-hidden border border-slate-200">
-            <div class="bg-catholic-navy px-5 py-3.5 text-white flex justify-between items-center border-b-2 border-catholic-gold">
-                <h3 id="confirmModalTitle" class="font-bold text-base">Confirmar Ação</h3>
-                <button type="button" onclick="closeConfirmModal()" class="text-slate-300 hover:text-white text-xl">&times;</button>
-            </div>
-            <div class="p-5 space-y-4 text-xs text-slate-700">
-                <p id="confirmModalMessage" class="leading-relaxed">Deseja continuar?</p>
-                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
-                    <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 border border-slate-300 rounded-lg text-slate-700 font-medium hover:bg-slate-50">Cancelar</button>
-                    <button type="button" id="confirmModalAcceptBtn" class="px-4 py-2 bg-rose-700 hover:bg-rose-800 text-white font-bold rounded-lg shadow">Confirmar</button>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeNotificationModal()" class="px-4 py-2 bg-slate-100 rounded-lg font-semibold">Cancelar</button>
+                    <button type="button" onclick="triggerDeviceNotification()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-bold">Ativar Notificação</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- NOTIFICAÇÃO FLUTUANTE (TOAST) -->
-    <div id="toastBanner" class="hidden fixed bottom-5 right-5 left-5 sm:left-auto sm:max-w-sm z-50 bg-catholic-navy text-white px-4 py-3 rounded-xl shadow-2xl border-l-4 border-catholic-gold flex items-center gap-3 text-xs">
-        <i class="fa-solid fa-circle-info text-catholic-gold text-base shrink-0"></i>
-        <span id="toastMessage" class="font-medium leading-snug">Aviso</span>
+    <!-- MODAL DE CONFIRMAÇÃO GENÉRICO -->
+    <div id="confirmActionModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-xl shadow-2xl max-w-sm w-full overflow-hidden border border-slate-200 p-5 space-y-4">
+            <h3 id="confirmModalTitle" class="font-bold text-base text-slate-800">Confirmar Ação</h3>
+            <p id="confirmModalMessage" class="text-xs text-slate-600"></p>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold">Cancelar</button>
+                <button type="button" id="confirmModalAcceptBtn" class="px-4 py-2 bg-rose-700 hover:bg-rose-800 text-white rounded-lg text-xs font-bold">Confirmar</button>
+            </div>
+        </div>
     </div>
 
-    <!-- RODAPÉ -->
-    <footer class="bg-white border-t border-slate-200 py-4 mt-auto">
-        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-500">
-            Agenda PASCOM • Pastoral da Comunicação
-        </div>
-    </footer>
+    <!-- BANNER TOAST DE AVISOS -->
+    <div id="toastBanner" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-xl border border-slate-700 text-xs font-semibold flex items-center gap-2 max-w-[92vw]">
+        <i class="fa-solid fa-circle-info text-catholic-gold"></i>
+        <span id="toastMessage"></span>
+    </div>
 
-    <!-- SINCRONIZAÇÃO EM NUVEM (FIREBASE + NUVEM PÚBLICA CORS-FREE) -->
+    <!-- MÓDULO DE SINCRONIZAÇÃO EM NUVEM E FUNÇÕES DE DOWNLOAD -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, onSnapshot, doc, setDoc, deleteDoc, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, writeBatch, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const EMBEDDED_FIREBASE_CONFIG = null;
 
-        /**
-         * Resolve a configuração do Firebase a partir do ambiente ou configuração embutida.
-         */
         function resolveFirebaseConfig() {
             try {
                 if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-                    const parsed = JSON.parse(__firebase_config);
-                    if (parsed && parsed.apiKey) return parsed;
+                    const parsed = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+                    if (parsed && parsed.apiKey && parsed.projectId) return parsed;
                 }
             } catch (e) {
                 console.warn('Falha ao interpretar __firebase_config:', e);
@@ -612,6 +1539,225 @@
 
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'pascom-agenda-oficial';
         const firebaseConfig = resolveFirebaseConfig();
+
+        window.downloadStandaloneAppHtml = function (closeMenu = true) {
+            if (closeMenu) toggleExportMenu();
+            const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            downloadFile(htmlContent, 'index.html', 'text/html;charset=utf-8;');
+            if (closeMenu) showToastNotification("Arquivo index.html baixado!");
+        };
+
+        window.downloadManifestJson = function (closeMenu = true) {
+            if (closeMenu) toggleExportMenu();
+            const manifestObj = {
+                id: "./",
+                name: "Agenda PASCOM",
+                short_name: "Agenda PASCOM",
+                description: "Gestão de eventos litúrgicos, escalas e atividades pastorais da PASCOM",
+                start_url: "./",
+                scope: "./",
+                display: "standalone",
+                orientation: "portrait-primary",
+                background_color: "#1B365D",
+                theme_color: "#1B365D",
+                icons: [
+                    { src: "./icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+                    { src: "./icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" }
+                ]
+            };
+            downloadFile(JSON.stringify(manifestObj, null, 2), 'manifest.json', 'application/manifest+json;charset=utf-8;');
+            if (closeMenu) showToastNotification("Arquivo manifest.json baixado!");
+        };
+
+        window.downloadServiceWorkerJs = function (closeMenu = true) {
+            if (closeMenu) toggleExportMenu();
+            const swCode = `const CACHE_NAME = 'agenda-pascom-pwa-v6';
+const DB_NAME = 'pascom-reminders-db';
+const STORE_NAME = 'reminders';
+
+const APP_SHELL = [
+  './',
+  './index.html',
+  './manifest.json',
+  './icon-192.png',
+  './icon-512.png'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => {
+      return Promise.allSettled(
+        APP_SHELL.map((url) =>
+          cache.add(url).catch((err) => {
+            console.warn('[SW] Falha ao armazenar recurso no cache:', url, err);
+          })
+        )
+      );
+    })
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys.map((key) => {
+          if (key !== CACHE_NAME) {
+            return caches.delete(key);
+          }
+        })
+      )
+    ).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) {
+    return;
+  }
+
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', clone));
+          return response;
+        })
+        .catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(event.request).then((cachedResponse) => {
+      const fetchPromise = fetch(event.request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const responseClone = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone));
+          }
+          return networkResponse;
+        })
+        .catch(() => cachedResponse);
+
+      return cachedResponse || fetchPromise;
+    })
+  );
+});
+
+function openRemindersDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function saveReminderInSW(reminder) {
+  const db = await openRemindersDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    tx.objectStore(STORE_NAME).put(reminder);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function checkAndFireDueReminders() {
+  try {
+    const db = await openRemindersDB();
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const store = tx.objectStore(STORE_NAME);
+    const allReminders = await new Promise((resolve) => {
+      const req = store.getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => resolve([]);
+    });
+
+    const now = Date.now();
+    for (const item of allReminders) {
+      if (!item.fired && item.triggerAt <= now) {
+        item.fired = true;
+        store.put(item);
+        await self.registration.showNotification(item.title, {
+          body: item.body,
+          icon: './icon-192.png',
+          badge: './icon-192.png',
+          vibrate: [250, 100, 250],
+          tag: 'pascom-reminder-' + item.id,
+          renotify: true,
+          requireInteraction: true
+        });
+      }
+    }
+  } catch (err) {
+    console.warn('[SW] Erro ao verificar lembretes:', err);
+  }
+}
+
+self.addEventListener('message', (event) => {
+  if (!event.data) return;
+  if (event.data.type === 'SCHEDULE_REMINDER' && event.data.reminder) {
+    event.waitUntil(
+      saveReminderInSW(event.data.reminder).then(() => checkAndFireDueReminders())
+    );
+  } else if (event.data.type === 'CHECK_REMINDERS') {
+    event.waitUntil(checkAndFireDueReminders());
+  }
+});
+
+self.addEventListener('periodicsync', (event) => {
+  if (event.tag === 'pascom-check-reminders') {
+    event.waitUntil(checkAndFireDueReminders());
+  }
+});
+
+self.addEventListener('sync', (event) => {
+  if (event.tag === 'pascom-sync-reminders') {
+    event.waitUntil(checkAndFireDueReminders());
+  }
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ('focus' in client) {
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow('./');
+      }
+    })
+  );
+});
+`;
+            downloadFile(swCode, 'sw.js', 'application/javascript;charset=utf-8;');
+            if (closeMenu) showToastNotification("Arquivo sw.js baixado!");
+        };
+
+        window.downloadGitHubPwaBundle = function () {
+            toggleExportMenu();
+            window.downloadStandaloneAppHtml(false);
+            setTimeout(() => window.downloadManifestJson(false), 250);
+            setTimeout(() => window.downloadServiceWorkerJs(false), 500);
+            setTimeout(() => downloadSinglePngIcon(192, false), 750);
+            setTimeout(() => downloadSinglePngIcon(512, false), 1000);
+            showToastNotification("Baixando todos os 5 arquivos (index.html, manifest.json, sw.js, icon-192.png e icon-512.png)!");
+        };
 
         // Canal de sincronização entre abas no mesmo navegador
         const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('pascom_agenda_channel') : null;
@@ -781,7 +1927,7 @@
                 const deletedIds = Array.from(getDeletedIds());
 
                 const payloadObj = {
-                    v: 3,
+                    v: 4,
                     updatedAt: now,
                     deletedIds,
                     events: localEvs,
@@ -791,9 +1937,9 @@
 
                 let success = false;
                 try {
+                    // Envio simples sem cabeçalhos customizados para evitar bloqueio CORS preflight
                     const resNtfy = await fetch(`https://ntfy.sh/${NTFY_TOPIC}`, {
                         method: 'POST',
-                        headers: { 'Title': 'PASCOM_SYNC' },
                         body: bodyStr
                     });
                     if (resNtfy && resNtfy.ok) success = true;
@@ -829,7 +1975,7 @@
                 let loadedRemote = false;
 
                 try {
-                    const resNtfy = await fetch(`https://ntfy.sh/${NTFY_TOPIC}/json?poll=1&since=24h`, {
+                    const resNtfy = await fetch(`https://ntfy.sh/${NTFY_TOPIC}/json?poll=1&since=all`, {
                         method: 'GET',
                         cache: 'no-store'
                     });
@@ -1060,34 +2206,30 @@
             }
 
             if (window.__deferredInstallPrompt) {
-                triggerNativeInstallPrompt();
+                triggerNativeInstallPrompt(false);
             } else {
-                const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
-                if (isIOS) {
-                    showToastNotification("No iPhone/iPad: toque em Compartilhar e depois em 'Adicionar à Tela de Início'.");
-                } else {
-                    showToastNotification("Use o ícone de instalar na barra de endereço ou Menu (⋮) → Instalar aplicativo.");
-                }
+                showToastNotification("Toque no menu do navegador (⋮) e escolha 'Instalar aplicativo'.");
             }
         }
 
-        async function triggerNativeInstallPrompt() {
+        async function triggerNativeInstallPrompt(isAuto = false) {
             const promptEvent = window.__deferredInstallPrompt;
-            if (!promptEvent) {
-                showToastNotification("Use o Menu (⋮) do navegador → Instalar aplicativo.");
-                return;
-            }
+            if (!promptEvent) return;
             try {
                 await promptEvent.prompt();
                 const choice = await promptEvent.userChoice;
                 if (choice && choice.outcome === 'accepted') {
                     window.__deferredInstallPrompt = null;
                     const banner = document.getElementById('mobileInstallBanner');
+                    const btnInstall = document.getElementById('btnInstallApp');
                     if (banner) banner.classList.add('hidden');
-                    showToastNotification("Instalação iniciada!");
+                    if (btnInstall) btnInstall.classList.add('hidden');
+                    showToastNotification("Instalando Agenda PASCOM...");
                 }
             } catch (err) {
-                console.warn('Erro ao acionar instalação nativa:', err);
+                if (!isAuto) {
+                    showToastNotification("Toque no menu do navegador (⋮) e escolha 'Instalar aplicativo'.");
+                }
             }
         }
 
@@ -1097,8 +2239,8 @@
             if (banner) banner.classList.add('hidden');
         }
 
-        function downloadSinglePngIcon(size) {
-            toggleExportMenu();
+        function downloadSinglePngIcon(size, closeMenu = true) {
+            if (closeMenu) toggleExportMenu();
             const dataUrl = size === 512 ? icon512 : icon192;
             if (!dataUrl) return;
             const a = document.createElement('a');
@@ -1107,21 +2249,6 @@
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
-        }
-
-        function downloadStandaloneAppHtml() {
-            toggleExportMenu();
-            const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-            downloadFile(htmlContent, 'Agenda_PASCOM_App.html', 'text/html;charset=utf-8;');
-            showToastNotification("Arquivo HTML do aplicativo baixado!");
-        }
-
-        function downloadGitHubPwaBundle() {
-            toggleExportMenu();
-            downloadStandaloneAppHtml();
-            setTimeout(() => downloadSinglePngIcon(192), 300);
-            setTimeout(() => downloadSinglePngIcon(512), 600);
-            showToastNotification("Arquivos principais exportados para publicação!");
         }
 
         // --- PERSISTÊNCIA LOCAL E INTEGRAÇÃO COM NUVEM ---
@@ -2222,7 +3349,21 @@ END:VCALENDAR`;
             loadLocalData();
             syncAvailableCategories();
             render();
+
+            // Se já estiver rodando como app instalado (standalone), oculta botões de instalação e força sincronização
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            if (isStandalone) {
+                const banner = document.getElementById('mobileInstallBanner');
+                const btnInstall = document.getElementById('btnInstallApp');
+                if (banner) banner.classList.add('hidden');
+                if (btnInstall) btnInstall.classList.add('hidden');
+                setTimeout(() => {
+                    if (window.forceCloudBidirectionalSync) {
+                        window.forceCloudBidirectionalSync().catch(() => {});
+                    }
+                }, 500);
+            }
         });
     </script>
-</body>
-</html>
+
+</body></html>

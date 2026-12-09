@@ -1,5 +1,8 @@
-const CACHE_NAME = 'agenda-pascom-pwa-v5';
-const ASSETS_TO_CACHE = [
+const CACHE_NAME = 'agenda-pascom-pwa-v6';
+const DB_NAME = 'pascom-reminders-db';
+const STORE_NAME = 'reminders';
+
+const APP_SHELL = [
   './',
   './index.html',
   './manifest.json',
@@ -7,14 +10,78 @@ const ASSETS_TO_CACHE = [
   './icon-512.png'
 ];
 
-const DB_NAME = 'pascom_reminders_db';
-const STORE_NAME = 'scheduled_alerts';
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => {
+      return Promise.allSettled(
+        APP_SHELL.map((url) =>
+          cache.add(url).catch((err) => {
+            console.warn('[SW] Falha ao armazenar recurso no cache:', url, err);
+          })
+        )
+      );
+    })
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys.map((key) => {
+          if (key !== CACHE_NAME) {
+            return caches.delete(key);
+          }
+        })
+      )
+    ).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) {
+    return;
+  }
+
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', clone));
+          return response;
+        })
+        .catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(event.request).then((cachedResponse) => {
+      const fetchPromise = fetch(event.request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const responseClone = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone));
+          }
+          return networkResponse;
+        })
+        .catch(() => cachedResponse);
+
+      return cachedResponse || fetchPromise;
+    })
+  );
+});
 
 function openRemindersDB() {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, 1);
-    req.onupgradeneeded = () => {
-      const db = req.result;
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
       if (!db.objectStoreNames.contains(STORE_NAME)) {
         db.createObjectStore(STORE_NAME, { keyPath: 'id' });
       }
@@ -24,7 +91,7 @@ function openRemindersDB() {
   });
 }
 
-async function saveReminderInDB(reminder) {
+async function saveReminderInSW(reminder) {
   const db = await openRemindersDB();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, 'readwrite');
@@ -37,75 +104,42 @@ async function saveReminderInDB(reminder) {
 async function checkAndFireDueReminders() {
   try {
     const db = await openRemindersDB();
-    const allReminders = await new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readonly');
-      const req = tx.objectStore(STORE_NAME).getAll();
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const store = tx.objectStore(STORE_NAME);
+    const allReminders = await new Promise((resolve) => {
+      const req = store.getAll();
       req.onsuccess = () => resolve(req.result || []);
-      req.onerror = () => reject(req.error);
+      req.onerror = () => resolve([]);
     });
 
     const now = Date.now();
     for (const item of allReminders) {
       if (!item.fired && item.triggerAt <= now) {
+        item.fired = true;
+        store.put(item);
         await self.registration.showNotification(item.title, {
           body: item.body,
           icon: './icon-192.png',
           badge: './icon-192.png',
-          vibrate: [250, 100, 250, 100, 250],
-          tag: 'pascom-alert-' + item.id,
+          vibrate: [250, 100, 250],
+          tag: 'pascom-reminder-' + item.id,
           renotify: true,
-          requireInteraction: true,
-          data: { url: './' }
+          requireInteraction: true
         });
-        item.fired = true;
-        await saveReminderInDB(item);
       }
     }
-  } catch (e) {}
+  } catch (err) {
+    console.warn('[SW] Erro ao verificar lembretes:', err);
+  }
 }
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(ASSETS_TO_CACHE))
-      .then(() => self.skipWaiting())
-      .catch(() => self.skipWaiting())
-  );
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
-      ))
-      .then(() => self.clients.claim())
-      .then(() => checkAndFireDueReminders())
-  );
-});
-
 self.addEventListener('message', (event) => {
-  const data = event.data || {};
-  if (data.type === 'SCHEDULE_REMINDER' && data.reminder) {
-    event.waitUntil((async () => {
-      await saveReminderInDB(data.reminder);
-      if (data.reminder.triggerAt <= Date.now()) {
-        await checkAndFireDueReminders();
-      } else if ('showTrigger' in Notification.prototype && typeof TimestampTrigger !== 'undefined') {
-        try {
-          await self.registration.showNotification(data.reminder.title, {
-            body: data.reminder.body,
-            icon: './icon-192.png',
-            badge: './icon-192.png',
-            vibrate: [250, 100, 250],
-            tag: 'pascom-alert-' + data.reminder.id,
-            showTrigger: new TimestampTrigger(data.reminder.triggerAt),
-            data: { url: './' }
-          });
-        } catch (err) {}
-      }
-    })());
-  } else if (data.type === 'CHECK_REMINDERS') {
+  if (!event.data) return;
+  if (event.data.type === 'SCHEDULE_REMINDER' && event.data.reminder) {
+    event.waitUntil(
+      saveReminderInSW(event.data.reminder).then(() => checkAndFireDueReminders())
+    );
+  } else if (event.data.type === 'CHECK_REMINDERS') {
     event.waitUntil(checkAndFireDueReminders());
   }
 });
@@ -127,30 +161,13 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
-        if ('focus' in client) return client.focus();
-      }
-      if (self.clients.openWindow) return self.clients.openWindow('./');
-    })
-  );
-});
-
-self.addEventListener('fetch', (event) => {
-  checkAndFireDueReminders();
-  if (event.request.method !== 'GET') return;
-  const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin) return;
-
-  event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        if (response && response.status === 200) {
-          const responseClone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseClone);
-          }).catch(() => {});
+        if ('focus' in client) {
+          return client.focus();
         }
-        return response;
-      })
-      .catch(() => caches.match(event.request))
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow('./');
+      }
+    })
   );
 });
