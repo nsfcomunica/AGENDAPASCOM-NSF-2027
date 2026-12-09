@@ -26,7 +26,11 @@
             e.preventDefault();
             window.__deferredInstallPrompt = e;
             const banner = document.getElementById('mobileInstallBanner');
+            const btnInstall = document.getElementById('btnInstallApp');
             const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            if (btnInstall && !isStandalone) {
+                btnInstall.classList.remove('opacity-80');
+            }
             if (banner && !isStandalone && !sessionStorage.getItem('pascom_install_dismissed')) {
                 banner.classList.remove('hidden');
             }
@@ -1076,6 +1080,39 @@
             if (appleIcon) appleIcon.href = icon512;
         }
 
+        // Garante manifesto válido mesmo se o arquivo ./manifest.json ainda não existir no caminho atual
+        (async function ensureValidManifest() {
+            const manifestLink = document.getElementById('manifest-link');
+            if (!manifestLink) return;
+            const fallbackManifest = {
+                id: "./",
+                name: "Agenda PASCOM",
+                short_name: "Agenda PASCOM",
+                description: "Gestão de eventos litúrgicos, escalas e atividades pastorais da PASCOM",
+                start_url: "./",
+                scope: "./",
+                display: "standalone",
+                orientation: "portrait-primary",
+                background_color: "#1B365D",
+                theme_color: "#1B365D",
+                icons: [
+                    ...(icon192 ? [{ src: icon192, sizes: "192x192", type: "image/png", purpose: "any" }] : []),
+                    ...(icon512 ? [{ src: icon512, sizes: "512x512", type: "image/png", purpose: "any maskable" }] : [])
+                ]
+            };
+
+            try {
+                const resp = await fetch(manifestLink.href, { cache: 'no-store' });
+                if (!resp.ok) {
+                    const dataUrl = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(fallbackManifest));
+                    manifestLink.setAttribute('href', dataUrl);
+                }
+            } catch (e) {
+                const dataUrl = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(fallbackManifest));
+                manifestLink.setAttribute('href', dataUrl);
+            }
+        })();
+
         window.downloadSinglePngIcon = function(size) {
             toggleExportMenu();
             const fileName = `icon-${size}.png`;
@@ -1095,18 +1132,23 @@
         };
 
         window.triggerNativeInstallPrompt = async function() {
-            if (!window.__deferredInstallPrompt) return false;
+            const deferred = window.__deferredInstallPrompt;
+            if (!deferred || typeof deferred.prompt !== 'function') return false;
             try {
-                window.__deferredInstallPrompt.prompt();
-                const choice = await window.__deferredInstallPrompt.userChoice;
+                await deferred.prompt();
+                const choice = await deferred.userChoice;
                 window.__deferredInstallPrompt = null;
                 if (choice && choice.outcome === 'accepted') {
                     dismissInstallBanner();
                     closeInstallHelpModal();
                     showToastNotification("Instalando Agenda PASCOM no dispositivo!");
                     return true;
+                } else {
+                    showToastNotification("Instalação cancelada.");
                 }
-            } catch (e) {}
+            } catch (e) {
+                window.__deferredInstallPrompt = null;
+            }
             return false;
         };
 
