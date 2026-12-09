@@ -659,14 +659,13 @@
         window.addEventListener('offline', () => updateConnectionStatusUI(false));
 
         /**
-         * Configura sincronização compartilhada entre todos os dispositivos usando chave determinística
+         * Configura sincronização compartilhada entre todos os dispositivos via corpo JSON (sem limite de URL)
          * para que todos os celulares e computadores leiam e gravem no mesmo repositório compartilhado.
          */
         async function setupSharedCloudFallback() {
-            const SHARED_CHANNEL_ID = 'pascom-nsf-agenda-compartilhada-2027-v1';
-            const KV_APP_KEY = 'pascomnsf2027';
-            const KV_ENDPOINT = `https://keyvalue.immanuel.co/api/KeyValue/GetAppValue/${KV_APP_KEY}/${SHARED_CHANNEL_ID}`;
-            const KV_UPDATE_ENDPOINT = `https://keyvalue.immanuel.co/api/KeyValue/UpdateAppValue/${KV_APP_KEY}/${SHARED_CHANNEL_ID}`;
+            const SHARED_DOC_ID = 'pascom-nsf-agenda-2027-oficial';
+            const BUCKET_ENDPOINT = `https://kvdb.io/A2x9PascomNsf2027/${SHARED_DOC_ID}`;
+            const NTFY_TOPIC = 'pascom-nsf-agenda-2027-sync-v1';
             const DELETED_IDS_KEY = 'pascom_deleted_ids_v1';
 
             let lastSyncedHash = '';
@@ -698,9 +697,6 @@
                 }
             };
 
-            /**
-             * Mescla eventos locais e remotos respeitando exclusões recentes e atualizações mais novas.
-             */
             const mergeEventsSmart = (localArr, remoteArr, remoteDeletedArr = []) => {
                 const deletedSet = getDeletedIds();
                 if (Array.isArray(remoteDeletedArr)) {
@@ -743,6 +739,31 @@
                 return Array.from(map.values());
             };
 
+            const applyRemotePayload = (data) => {
+                if (!data || typeof data !== 'object') return false;
+                let changed = false;
+
+                if (Array.isArray(data.events)) {
+                    const localEvs = window.getLocalEventsList ? window.getLocalEventsList() : [];
+                    const mergedEvs = mergeEventsSmart(localEvs, data.events, data.deletedIds || []);
+                    const currentHash = JSON.stringify({ e: mergedEvs, p: data.participants || [] });
+
+                    if (currentHash !== lastSyncedHash && window.applyCloudEvents) {
+                        lastSyncedHash = currentHash;
+                        window.applyCloudEvents(mergedEvs);
+                        changed = true;
+                    }
+                }
+                if (Array.isArray(data.participants) && data.participants.length > 0) {
+                    const localParts = window.getLocalParticipantsList ? window.getLocalParticipantsList() : [];
+                    const mergedParts = mergeParticipantsSmart(localParts, data.participants);
+                    if (window.applyCloudParticipants) {
+                        window.applyCloudParticipants(mergedParts);
+                    }
+                }
+                return changed;
+            };
+
             const pushAllToSharedCloud = async () => {
                 broadcastLocal();
                 if (!navigator.onLine) {
@@ -760,28 +781,37 @@
                 const deletedIds = Array.from(getDeletedIds());
 
                 const payloadObj = {
-                    v: 2,
+                    v: 3,
                     updatedAt: now,
                     deletedIds,
                     events: localEvs,
                     participants: localParts
                 };
+                const bodyStr = JSON.stringify(payloadObj);
+
+                let success = false;
+                try {
+                    const resNtfy = await fetch(`https://ntfy.sh/${NTFY_TOPIC}`, {
+                        method: 'POST',
+                        headers: { 'Title': 'PASCOM_SYNC' },
+                        body: bodyStr
+                    });
+                    if (resNtfy && resNtfy.ok) success = true;
+                } catch (e) {}
 
                 try {
-                    const encoded = encodeURIComponent(JSON.stringify(payloadObj));
-                    const res = await fetch(`${KV_UPDATE_ENDPOINT}/${encoded}`, {
+                    const resKv = await fetch(BUCKET_ENDPOINT, {
                         method: 'POST',
-                        cache: 'no-store'
+                        body: bodyStr
                     });
+                    if (resKv && resKv.ok) success = true;
+                } catch (e) {}
 
-                    if (res && res.ok) {
-                        lastSyncedHash = JSON.stringify({ e: localEvs, p: localParts });
-                        window.__cloudActive = true;
-                        updateConnectionStatusUI(true, 'Nuvem Ativa');
-                        return true;
-                    }
-                } catch (e) {
-                    console.warn('Falha ao enviar atualização para nuvem compartilhada:', e);
+                if (success) {
+                    lastSyncedHash = JSON.stringify({ e: localEvs, p: localParts });
+                    window.__cloudActive = true;
+                    updateConnectionStatusUI(true, 'Nuvem Ativa');
+                    return true;
                 }
 
                 window.__cloudActive = false;
@@ -796,44 +826,53 @@
                     return false;
                 }
 
+                let loadedRemote = false;
+
                 try {
-                    const res = await fetch(`${KV_ENDPOINT}?t=${Date.now()}`, {
+                    const resNtfy = await fetch(`https://ntfy.sh/${NTFY_TOPIC}/json?poll=1&since=24h`, {
                         method: 'GET',
                         cache: 'no-store'
                     });
-
-                    if (res && res.ok) {
-                        let rawText = await res.text();
-                        rawText = rawText.replace(/^"|"$/g, '').replace(/\\"/g, '"');
-
-                        if (rawText && rawText !== 'null' && rawText.startsWith('{')) {
-                            const data = JSON.parse(rawText);
-                            if (data && Array.isArray(data.events)) {
-                                const localEvs = window.getLocalEventsList ? window.getLocalEventsList() : [];
-                                const mergedEvs = mergeEventsSmart(localEvs, data.events, data.deletedIds || []);
-                                const currentHash = JSON.stringify({ e: mergedEvs, p: data.participants || [] });
-
-                                if (currentHash !== lastSyncedHash && window.applyCloudEvents) {
-                                    lastSyncedHash = currentHash;
-                                    window.applyCloudEvents(mergedEvs);
+                    if (resNtfy && resNtfy.ok) {
+                        const lines = (await resNtfy.text()).trim().split('\n').filter(Boolean);
+                        for (let i = lines.length - 1; i >= 0; i--) {
+                            try {
+                                const envelope = JSON.parse(lines[i]);
+                                if (envelope && envelope.message && envelope.message.startsWith('{')) {
+                                    const parsedPayload = JSON.parse(envelope.message);
+                                    applyRemotePayload(parsedPayload);
+                                    loadedRemote = true;
+                                    break;
                                 }
-                            }
-                            if (data && Array.isArray(data.participants) && data.participants.length > 0) {
-                                const localParts = window.getLocalParticipantsList ? window.getLocalParticipantsList() : [];
-                                const mergedParts = mergeParticipantsSmart(localParts, data.participants);
-                                if (window.applyCloudParticipants) {
-                                    window.applyCloudParticipants(mergedParts);
-                                }
-                            }
+                            } catch (e) {}
+                        }
+                        if (!loadedRemote) {
                             window.__cloudActive = true;
                             updateConnectionStatusUI(true, 'Nuvem Ativa');
-                            return true;
-                        } else if (pushIfEmpty) {
-                            return await pushAllToSharedCloud();
                         }
                     }
-                } catch (e) {
-                    console.warn('Falha ao ler nuvem compartilhada:', e);
+                } catch (e) {}
+
+                if (!loadedRemote) {
+                    try {
+                        const resKv = await fetch(`${BUCKET_ENDPOINT}?t=${Date.now()}`, {
+                            method: 'GET',
+                            cache: 'no-store'
+                        });
+                        if (resKv && resKv.ok) {
+                            const txt = await resKv.text();
+                            if (txt && txt.startsWith('{')) {
+                                applyRemotePayload(JSON.parse(txt));
+                                loadedRemote = true;
+                            }
+                        }
+                    } catch (e) {}
+                }
+
+                if (loadedRemote) {
+                    window.__cloudActive = true;
+                    updateConnectionStatusUI(true, 'Nuvem Ativa');
+                    return true;
                 }
 
                 if (pushIfEmpty) {
@@ -876,7 +915,7 @@
                 if (!document.hidden) {
                     pullFromSharedCloud(false);
                 }
-            }, 10000);
+            }, 8000);
             document.addEventListener('visibilitychange', () => {
                 if (!document.hidden) {
                     pullFromSharedCloud(false);
@@ -993,7 +1032,7 @@
         }
 
         /**
-         * Configura ícones, manifesto PWA e Service Worker para garantir instalação confiável.
+         * Configura ícones e Service Worker mantendo o ./manifest.json estático original para o Chrome instalar o PWA.
          */
         async function setupPwaAssetsAndServiceWorker() {
             icon192 = generateAppIconDataUrl(192);
@@ -1004,34 +1043,11 @@
             if (favicon && icon192) favicon.href = icon192;
             if (appleIcon && icon192) appleIcon.href = icon192;
 
-            const manifestObj = {
-                id: window.location.pathname || './',
-                name: "Agenda PASCOM",
-                short_name: "Agenda PASCOM",
-                description: "Gestão de eventos litúrgicos, escalas e atividades pastorais da PASCOM",
-                start_url: window.location.href.split('#')[0],
-                scope: "./",
-                display: "standalone",
-                orientation: "portrait-primary",
-                background_color: "#1B365D",
-                theme_color: "#1B365D",
-                icons: [
-                    { src: icon192, sizes: "192x192", type: "image/png", purpose: "any" },
-                    { src: icon512, sizes: "512x512", type: "image/png", purpose: "any maskable" }
-                ]
-            };
-
-            const manifestLink = document.getElementById('manifest-link');
-            if (manifestLink) {
-                const encodedManifest = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
-                manifestLink.setAttribute('href', encodedManifest);
-            }
-
             if ('serviceWorker' in navigator) {
                 try {
                     await navigator.serviceWorker.register('./sw.js');
                 } catch (err) {
-                    console.warn('Service Worker externo não encontrado, operando com manifesto embutido.');
+                    console.warn('Aviso ao registrar Service Worker:', err);
                 }
             }
         }
