@@ -31,6 +31,15 @@
                 banner.classList.remove('hidden');
             }
         });
+
+        window.addEventListener('appinstalled', function() {
+            window.__deferredInstallPrompt = null;
+            const banner = document.getElementById('mobileInstallBanner');
+            if (banner) banner.classList.add('hidden');
+            if (typeof showToastNotification === 'function') {
+                showToastNotification("Agenda PASCOM instalada com sucesso!");
+            }
+        });
     </script>
 
     <!-- Tailwind CSS -->
@@ -1032,6 +1041,20 @@
                 const triggered = await triggerNativeInstallPrompt();
                 if (triggered) return;
             }
+
+            // Em navegadores onde o beforeinstallprompt ainda não foi disparado (ex: aba já instalada ou bloqueio temporário),
+            // tenta abrir o site em uma janela standalone ou exibir instrução enxuta
+            if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+                try {
+                    const popup = window.open(window.location.href, 'AgendaPASCOMApp', 'popup=yes,width=1024,height=760');
+                    if (popup) {
+                        dismissInstallBanner();
+                        showToastNotification("Abrindo Agenda PASCOM em janela de aplicativo...");
+                        return;
+                    }
+                } catch (e) {}
+            }
+
             const modal = document.getElementById('installHelpModal');
             const readyBox = document.getElementById('nativePromptReadyBox');
             if (readyBox) {
