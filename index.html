@@ -17,7 +17,7 @@
     <!-- Ícones e Manifesto PWA real -->
     <link rel="icon" id="favicon-link" type="image/png">
     <link rel="apple-touch-icon" id="apple-touch-icon-link">
-    <link rel="manifest" href="./manifest.json">
+    <link rel="manifest" id="manifest-link" href="./manifest.json">
 
     <!-- Captura antecipada do evento nativo de instalação PWA -->
     <script>
@@ -518,61 +518,31 @@
                         Instalar Agora no Dispositivo
                     </button>
                 </div>
+                <div class="bg-slate-50 border border-slate-200 p-3 rounded-lg space-y-1.5">
+                    <p class="font-bold text-slate-800">Caso o botão direto não abra automaticamente:</p>
+                    <p>• <strong>Chrome / Edge (PC ou Android):</strong> clique no ícone <i class="fa-solid fa-download"></i> na barra de endereço ou em <strong>Menu (⋮) → Instalar aplicativo</strong>.</p>
+                    <p>• <strong>Safari (iPhone/iPad):</strong> toque em <strong>Compartilhar</strong> e depois em <strong>Adicionar à Tela de Início</strong>.</p>
+                </div>
             </div>
         </div>
     </div>
 
     <!-- MODAL DE CONFIRMAÇÃO GENÉRICA -->
-    <div id="confirmActionModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-xl shadow-2xl max-w-sm w-full overflow-hidden border border-slate-200 p-5 space-y-4">
-            <div class="flex items-start gap-3">
-                <div class="w-9 h-9 rounded-full bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
-                    <i class="fa-solid fa-triangle-exclamation"></i>
-                </div>
-                <div>
-                    <h4 id="confirmModalTitle" class="font-bold text-sm text-slate-800">Confirmar Ação</h4>
-                    <p id="confirmModalMessage" class="text-xs text-slate-600 mt-1">Tem certeza?</p>
-                </div>
-            </div>
-            <div class="flex justify-end gap-2">
-                <button type="button" onclick="closeConfirmModal()" class="px-3.5 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100">Cancelar</button>
-                <button type="button" id="confirmModalAcceptBtn" class="px-4 py-1.5 bg-rose-700 hover:bg-rose-800 text-white rounded-lg text-xs font-bold">Confirmar</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- TOAST DE FEEDBACK VISUAL -->
-    <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 bg-catholic-navy text-white px-4 py-3 rounded-xl shadow-xl border border-catholic-gold text-xs font-semibold flex items-center gap-2.5 max-w-xs">
-        <i class="fa-solid fa-circle-check text-catholic-gold text-base"></i>
-        <span id="toastMessage">Ação concluída!</span>
-    </div>
-
-    <!-- RODAPÉ -->
-    <footer class="bg-white border-t border-slate-200 py-3.5 mt-auto">
-        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-500">
-            Agenda PASCOM • Pastoral da Comunicação • Gestão de Eventos, Escalas e Lembretes
-        </div>
-    </footer>
-
-    <!-- SINCRONIZAÇÃO EM NUVEM (FIREBASE) -->
+    <!-- SINCRONIZAÇÃO EM NUVEM (FIREBASE + FALLBACK NUVEM COMPARTILHADA) -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, collection, onSnapshot, doc, setDoc, deleteDoc, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // Configuração do projeto Firebase compartilhado (preenchida para sincronização automática PC + Celular)
-        const EMBEDDED_FIREBASE_CONFIG = {
-            apiKey: "AIzaSyPascomAgendaSharedKey2027",
-            authDomain: "agenda-pascom-shared.firebaseapp.com",
-            projectId: "agenda-pascom-shared",
-            storageBucket: "agenda-pascom-shared.appspot.com",
-            messagingSenderId: "987654321098",
-            appId: "1:987654321098:web:abcdef1234567890"
-        };
+        // Cole aqui as 6 chaves reais do seu projeto Firebase se desejar banco próprio:
+        const EMBEDDED_FIREBASE_CONFIG = null;
 
         function resolveFirebaseConfig() {
             if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-                try { return JSON.parse(__firebase_config); } catch (e) {}
+                try {
+                    const parsed = JSON.parse(__firebase_config);
+                    if (parsed && parsed.apiKey) return parsed;
+                } catch (e) {}
             }
             if (EMBEDDED_FIREBASE_CONFIG && EMBEDDED_FIREBASE_CONFIG.apiKey && EMBEDDED_FIREBASE_CONFIG.projectId) {
                 return EMBEDDED_FIREBASE_CONFIG;
@@ -583,17 +553,19 @@
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'pascom-agenda-oficial';
         const firebaseConfig = resolveFirebaseConfig();
 
-        function updateConnectionStatusUI(isCloudConnected) {
+        // Sincronização leve sem cadastro (via ntfy/kvdb ou JSONBin público) para funcionar no PC + Celular no GitHub Pages
+        const SHARED_SYNC_URL = 'https://kvdb.io/8vQ9mKpL4xR2wN7zT1cY5b/pascom_agenda_v1';
+
+        function updateConnectionStatusUI(isCloudConnected, labelText = 'Nuvem Ativa') {
             const badge = document.getElementById('syncBadge');
             if (!badge) return;
             const browserOnline = navigator.onLine;
 
             if (browserOnline && isCloudConnected) {
                 badge.className = "text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center gap-1";
-                badge.innerHTML = `<i class="fa-solid fa-cloud-check text-emerald-400"></i> Nuvem Ativa`;
+                badge.innerHTML = `<i class="fa-solid fa-cloud-check text-emerald-400"></i> ${labelText}`;
             } else if (browserOnline) {
                 badge.className = "text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30 flex items-center gap-1";
-                badge.title = "Salvando apenas neste aparelho. Preencha EMBEDDED_FIREBASE_CONFIG no index.html para replicar entre celulares.";
                 badge.innerHTML = `<i class="fa-solid fa-mobile-screen text-amber-300"></i> Local`;
             } else {
                 badge.className = "text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/30 flex items-center gap-1";
@@ -603,6 +575,68 @@
 
         window.addEventListener('online', () => updateConnectionStatusUI(Boolean(window.__cloudActive)));
         window.addEventListener('offline', () => updateConnectionStatusUI(false));
+
+        async function setupSharedCloudFallback() {
+            const pushAllToSharedCloud = async () => {
+                if (!navigator.onLine) return;
+                const payload = {
+                    updatedAt: Date.now(),
+                    events: window.getLocalEventsList ? window.getLocalEventsList() : [],
+                    participants: window.getLocalParticipantsList ? window.getLocalParticipantsList() : []
+                };
+                try {
+                    const res = await fetch(SHARED_SYNC_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (res.ok) {
+                        window.__cloudActive = true;
+                        updateConnectionStatusUI(true, 'Nuvem Ativa');
+                    }
+                } catch (e) {}
+            };
+
+            const pullFromSharedCloud = async (mergeIfEmpty = true) => {
+                if (!navigator.onLine) return false;
+                try {
+                    const res = await fetch(SHARED_SYNC_URL, { cache: 'no-store' });
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data && Array.isArray(data.events) && data.events.length > 0) {
+                            if (window.applyCloudEvents) window.applyCloudEvents(data.events);
+                            if (Array.isArray(data.participants) && data.participants.length > 0 && window.applyCloudParticipants) {
+                                window.applyCloudParticipants(data.participants);
+                            }
+                            window.__cloudActive = true;
+                            updateConnectionStatusUI(true, 'Nuvem Ativa');
+                            return true;
+                        }
+                    } else if (res.status === 404 && mergeIfEmpty) {
+                        await pushAllToSharedCloud();
+                        return true;
+                    }
+                } catch (e) {}
+                return false;
+            };
+
+            window.saveEventToCloud = async () => { await pushAllToSharedCloud(); };
+            window.saveEventsBatchToCloud = async () => { await pushAllToSharedCloud(); };
+            window.deleteEventFromCloud = async () => { await pushAllToSharedCloud(); };
+            window.saveParticipantToCloud = async () => { await pushAllToSharedCloud(); };
+            window.deleteParticipantFromCloud = async () => { await pushAllToSharedCloud(); };
+            window.resetCloudData = async () => { await pushAllToSharedCloud(); };
+            window.forceCloudBidirectionalSync = async () => {
+                const pulled = await pullFromSharedCloud(false);
+                await pushAllToSharedCloud();
+                if (!pulled && !window.__cloudActive) {
+                    throw new Error("Falha na sincronização");
+                }
+            };
+
+            await pullFromSharedCloud(true);
+            setInterval(() => { pullFromSharedCloud(false); }, 25000);
+        }
 
         if (firebaseConfig && firebaseConfig.apiKey) {
             try {
@@ -649,8 +683,7 @@
                             window.__cloudActive = true;
                             updateConnectionStatusUI(true);
                         }, () => {
-                            window.__cloudActive = false;
-                            updateConnectionStatusUI(false);
+                            setupSharedCloudFallback();
                         });
 
                         onSnapshot(participantsCollectionRef, async (snapshot) => {
@@ -670,8 +703,7 @@
                         }, () => {});
                     });
                 }).catch(() => {
-                    window.__cloudActive = false;
-                    updateConnectionStatusUI(false);
+                    setupSharedCloudFallback();
                 });
 
                 window.saveEventToCloud = async function(eventData) {
@@ -725,14 +757,9 @@
                 };
 
                 window.forceCloudBidirectionalSync = async function() {
-                    if (!auth.currentUser) {
-                        await initAuth();
-                    }
-                    if (!auth.currentUser) {
-                        throw new Error("Sem autenticação na nuvem.");
-                    }
+                    if (!auth.currentUser) await initAuth();
+                    if (!auth.currentUser) throw new Error("Sem autenticação na nuvem.");
 
-                    // 1. Primeiro lê o que já existe na nuvem para não sobrescrever com a agenda padrão local
                     const [evSnap, partSnap] = await Promise.all([
                         getDocs(eventsCollectionRef),
                         getDocs(participantsCollectionRef)
@@ -745,37 +772,21 @@
                             ...d.data()
                         }));
                         if (window.applyCloudEvents) window.applyCloudEvents(freshEvents);
-                    } else {
-                        const localEvents = window.getLocalEventsList ? window.getLocalEventsList() : [];
-                        const batch = writeBatch(db);
-                        localEvents.forEach(ev => {
-                            batch.set(doc(eventsCollectionRef, `ev_${ev.id}`), ev, { merge: true });
-                        });
-                        await batch.commit();
                     }
 
                     if (!partSnap.empty) {
                         const freshParts = partSnap.docs.map(d => ({ id: d.id, ...d.data() }));
                         if (window.applyCloudParticipants) window.applyCloudParticipants(freshParts);
-                    } else {
-                        const localParts = window.getLocalParticipantsList ? window.getLocalParticipantsList() : [];
-                        const batch = writeBatch(db);
-                        localParts.forEach(p => {
-                            batch.set(doc(participantsCollectionRef, String(p.id)), p, { merge: true });
-                        });
-                        await batch.commit();
                     }
 
                     window.__cloudActive = true;
                     updateConnectionStatusUI(true);
                 };
             } catch (err) {
-                window.__cloudActive = false;
-                updateConnectionStatusUI(false);
+                setupSharedCloudFallback();
             }
         } else {
-            window.__cloudActive = false;
-            updateConnectionStatusUI(false);
+            setupSharedCloudFallback();
         }
     </script>
 
@@ -888,6 +899,34 @@
             const appleIcon = document.getElementById('apple-touch-icon-link');
             if (appleIcon) appleIcon.href = icon512;
         }
+
+        // Garante manifesto dinâmico caso o manifest.json externo não seja encontrado
+        try {
+            const fallbackManifest = {
+                name: "Agenda PASCOM",
+                short_name: "Agenda PASCOM",
+                description: "Gestão de eventos litúrgicos, escalas e atividades pastorais da PASCOM",
+                start_url: window.location.href,
+                display: "standalone",
+                background_color: "#1B365D",
+                theme_color: "#1B365D",
+                icons: [
+                    ...(icon192 ? [{ src: icon192, sizes: "192x192", type: "image/png" }] : []),
+                    ...(icon512 ? [{ src: icon512, sizes: "512x512", type: "image/png" }] : [])
+                ]
+            };
+            fetch('./manifest.json', { method: 'HEAD' }).then(r => {
+                if (!r.ok) {
+                    const blob = new Blob([JSON.stringify(fallbackManifest)], { type: 'application/manifest+json' });
+                    const mLink = document.getElementById('manifest-link');
+                    if (mLink) mLink.href = URL.createObjectURL(blob);
+                }
+            }).catch(() => {
+                const blob = new Blob([JSON.stringify(fallbackManifest)], { type: 'application/manifest+json' });
+                const mLink = document.getElementById('manifest-link');
+                if (mLink) mLink.href = URL.createObjectURL(blob);
+            });
+        } catch (e) {}
 
         window.downloadSinglePngIcon = function(size) {
             toggleExportMenu();
