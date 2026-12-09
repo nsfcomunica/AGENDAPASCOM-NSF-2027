@@ -884,6 +884,346 @@
             });
         }
 
+        // Inicializa sincronização
+        if (firebaseConfig) {
+            try {
+                const app = initializeApp(firebaseConfig);
+                const auth = getAuth(app);
+                const db = getFirestore(app);
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    signInWithCustomToken(auth, __initial_auth_token).catch(() => signInAnonymously(auth));
+                } else {
+                    signInAnonymously(auth).catch(() => {});
+                }
+                const eventsCol = collection(db, 'artifacts', appId, 'public', 'data', 'pascom_events');
+                onSnapshot(eventsCol, (snap) => {
+                    const cloudList = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+                    if (cloudList.length > 0 && window.applyCloudEvents) {
+                        window.applyCloudEvents(cloudList);
+                    }
+                    window.__cloudActive = true;
+                    updateConnectionStatusUI(true, 'Nuvem Ativa');
+                }, () => {
+                    setupSharedCloudFallback();
+                });
+                window.saveEventToCloud = async (ev) => {
+                    await setDoc(doc(eventsCol, String(ev.id)), ev);
+                };
+                window.saveEventsBatchToCloud = async (list) => {
+                    const batch = writeBatch(db);
+                    list.forEach(ev => batch.set(doc(eventsCol, String(ev.id)), ev));
+                    await batch.commit();
+                };
+                window.deleteEventFromCloud = async (id) => {
+                    await deleteDoc(doc(eventsCol, String(id)));
+                };
+                window.forceCloudBidirectionalSync = async () => {
+                    const snap = await getDocs(eventsCol);
+                    const cloudList = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+                    if (cloudList.length > 0 && window.applyCloudEvents) {
+                        window.applyCloudEvents(cloudList);
+                    }
+                    updateConnectionStatusUI(true, 'Nuvem Ativa');
+                };
+            } catch (e) {
+                setupSharedCloudFallback();
+            }
+        } else {
+            setupSharedCloudFallback();
+        }
+    </script>
+
+    <!-- LÓGICA PRINCIPAL, PWA E INSTALAÇÃO -->
+    <script>
+        const EVENTS_STORAGE_KEY = 'pascom_events_data_v3';
+        const PARTICIPANTS_STORAGE_KEY = 'pascom_participants_data_v3';
+
+        const defaultEvents = [
+            { id: 101, date: "2027-01-24", time: "19:00", title: "Dia Mundial da Comunicação / Domingo da Palavra", category: "PASCOM", location: "Igreja Matriz", task: "Cobertura Fotográfica e Redes", respName: "Equipe PASCOM", description: "Missa de envio e divulgação dos subsídios.", completed: false },
+            { id: 102, date: "2027-02-10", time: "19:30", title: "Quarta-feira de Cinzas (Abertura CF 2027)", category: "Liturgia", location: "Matriz e Comunidades", task: "Transmissão ao Vivo e Fotos", respName: "Coordenação PASCOM", description: "Início da Quaresma e Campanha da Fraternidade.", completed: false },
+            { id: 103, date: "2027-03-28", time: "09:00", title: "Domingo de Páscoa - Ressurreição do Senhor", category: "Liturgia", location: "Igreja Matriz", task: "Transmissão, Foto e Reels", respName: "Equipe Geral PASCOM", description: "Celebração Solene da Páscoa.", completed: false },
+            { id: 104, date: "2027-05-16", time: "19:00", title: "58º Dia Mundial das Comunicações Sociais", category: "PASCOM", location: "Matriz", task: "Vídeo Testemunhal e Liturgia", respName: "Equipe Audiovisual", description: "Celebração especial com bênção dos comunicadores.", completed: false }
+        ];
+
+        const defaultParticipants = [
+            { id: 'p_1', name: 'Coordenação PASCOM', role: 'Coordenação Geral', phone: '' },
+            { id: 'p_2', name: 'Equipe Fotografia', role: 'Fotografia', phone: '' },
+            { id: 'p_3', name: 'Equipe Transmissão', role: 'Live / Som', phone: '' }
+        ];
+
+        let events = [];
+        let participants = [];
+        let viewMode = 'table';
+        let availableCategories = ["Liturgia", "PASCOM", "Arquidiocese", "Catequese", "ECC / Família", "RCC", "CNBB"];
+        let activeNotifEventId = null;
+        let pendingImportEvents = [];
+        let pendingConfirmCallback = null;
+        let icon192 = '';
+        let icon512 = '';
+
+        /**
+         * Gera ícone PNG em memória via Canvas para garantir instalação PWA em qualquer navegador.
+         */
+        function generateAppIconDataUrl(size) {
+            try {
+                const canvas = document.createElement('canvas');
+                canvas.width = size;
+                canvas.height = size;
+                const ctx = canvas.getContext('2d');
+
+                ctx.fillStyle = '#1B365D';
+                ctx.fillRect(0, 0, size, size);
+
+                const pad = Math.round(size * 0.14);
+                ctx.fillStyle = '#D4AF37';
+                ctx.beginPath();
+                ctx.arc(size / 2, size / 2, (size / 2) - pad, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#1B365D';
+                ctx.font = `bold ${Math.round(size * 0.24)}px Inter, Arial, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('PASCOM', size / 2, size / 2);
+
+                return canvas.toDataURL('image/png');
+            } catch (e) {
+                return '';
+            }
+        }
+
+        /**
+         * Configura ícones, manifesto PWA e Service Worker para garantir instalação confiável.
+         */
+        async function setupPwaAssetsAndServiceWorker() {
+            icon192 = generateAppIconDataUrl(192);
+            icon512 = generateAppIconDataUrl(512);
+
+            const favicon = document.getElementById('favicon-link');
+            const appleIcon = document.getElementById('apple-touch-icon-link');
+            if (favicon && icon192) favicon.href = icon192;
+            if (appleIcon && icon192) appleIcon.href = icon192;
+
+            const manifestObj = {
+                id: window.location.pathname || './',
+                name: "Agenda PASCOM",
+                short_name: "Agenda PASCOM",
+                description: "Gestão de eventos litúrgicos, escalas e atividades pastorais da PASCOM",
+                start_url: window.location.href.split('#')[0],
+                scope: "./",
+                display: "standalone",
+                orientation: "portrait-primary",
+                background_color: "#1B365D",
+                theme_color: "#1B365D",
+                icons: [
+                    { src: icon192, sizes: "192x192", type: "image/png", purpose: "any" },
+                    { src: icon512, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+                ]
+            };
+
+            const manifestLink = document.getElementById('manifest-link');
+            if (manifestLink) {
+                const encodedManifest = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
+                manifestLink.setAttribute('href', encodedManifest);
+            }
+
+            if ('serviceWorker' in navigator) {
+                try {
+                    await navigator.serviceWorker.register('./sw.js');
+                } catch (err) {
+                    console.warn('Service Worker externo não encontrado, operando com manifesto embutido.');
+                }
+            }
+        }
+
+        function handleDirectInstallClick() {
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            if (isStandalone) {
+                showToastNotification("O aplicativo Agenda PASCOM já está instalado!");
+                return;
+            }
+
+            if (window.__deferredInstallPrompt) {
+                triggerNativeInstallPrompt();
+            } else {
+                const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+                if (isIOS) {
+                    showToastNotification("No iPhone/iPad: toque em Compartilhar e depois em 'Adicionar à Tela de Início'.");
+                } else {
+                    showToastNotification("Use o ícone de instalar na barra de endereço ou Menu (⋮) → Instalar aplicativo.");
+                }
+            }
+        }
+
+        async function triggerNativeInstallPrompt() {
+            const promptEvent = window.__deferredInstallPrompt;
+            if (!promptEvent) {
+                showToastNotification("Use o Menu (⋮) do navegador → Instalar aplicativo.");
+                return;
+            }
+            try {
+                await promptEvent.prompt();
+                const choice = await promptEvent.userChoice;
+                if (choice && choice.outcome === 'accepted') {
+                    window.__deferredInstallPrompt = null;
+                    const banner = document.getElementById('mobileInstallBanner');
+                    if (banner) banner.classList.add('hidden');
+                    showToastNotification("Instalação iniciada!");
+                }
+            } catch (err) {
+                console.warn('Erro ao acionar instalação nativa:', err);
+            }
+        }
+
+        function dismissInstallBanner() {
+            sessionStorage.setItem('pascom_install_dismissed', '1');
+            const banner = document.getElementById('mobileInstallBanner');
+            if (banner) banner.classList.add('hidden');
+        }
+
+        function downloadSinglePngIcon(size) {
+            toggleExportMenu();
+            const dataUrl = size === 512 ? icon512 : icon192;
+            if (!dataUrl) return;
+            const a = document.createElement('a');
+            a.href = dataUrl;
+            a.download = `icon-${size}.png`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        function downloadStandaloneAppHtml() {
+            toggleExportMenu();
+            const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            downloadFile(htmlContent, 'Agenda_PASCOM_App.html', 'text/html;charset=utf-8;');
+            showToastNotification("Arquivo HTML do aplicativo baixado!");
+        }
+
+        function downloadGitHubPwaBundle() {
+            toggleExportMenu();
+            downloadStandaloneAppHtml();
+            setTimeout(() => downloadSinglePngIcon(192), 300);
+            setTimeout(() => downloadSinglePngIcon(512), 600);
+            showToastNotification("Arquivos principais exportados para publicação!");
+        }
+
+        // --- PERSISTÊNCIA LOCAL E INTEGRAÇÃO COM NUVEM ---
+        function loadLocalData() {
+            try {
+                const rawEv = localStorage.getItem(EVENTS_STORAGE_KEY);
+                events = rawEv ? JSON.parse(rawEv) : JSON.parse(JSON.stringify(defaultEvents));
+            } catch (e) {
+                events = JSON.parse(JSON.stringify(defaultEvents));
+            }
+
+            try {
+                const rawPart = localStorage.getItem(PARTICIPANTS_STORAGE_KEY);
+                participants = rawPart ? JSON.parse(rawPart) : JSON.parse(JSON.stringify(defaultParticipants));
+            } catch (e) {
+                participants = JSON.parse(JSON.stringify(defaultParticipants));
+            }
+        }
+
+        function saveEventsLocalOnly() {
+            try {
+                localStorage.setItem(EVENTS_STORAGE_KEY, JSON.stringify(events));
+            } catch (e) {}
+        }
+
+        function saveParticipantsLocalOnly() {
+            try {
+                localStorage.setItem(PARTICIPANTS_STORAGE_KEY, JSON.stringify(participants));
+            } catch (e) {}
+        }
+
+        window.getLocalEventsList = () => events;
+        window.getLocalParticipantsList = () => participants;
+
+        window.applyCloudEvents = (cloudEvents) => {
+            if (!Array.isArray(cloudEvents)) return;
+            events = cloudEvents;
+            saveEventsLocalOnly();
+            syncAvailableCategories();
+            render();
+        };
+
+        window.applyCloudParticipants = (cloudParticipants) => {
+            if (!Array.isArray(cloudParticipants)) return;
+            participants = cloudParticipants;
+            saveParticipantsLocalOnly();
+        };
+
+        async function manualSyncCloud() {
+            const icon = document.getElementById('syncBtnIcon');
+            if (icon) icon.classList.add('fa-spin');
+            try {
+                if (window.forceCloudBidirectionalSync) {
+                    await window.forceCloudBidirectionalSync();
+                    showToastNotification("Agenda sincronizada com sucesso!");
+                } else {
+                    showToastNotification("Sincronização em modo local concluída.");
+                }
+            } catch (err) {
+                showToastNotification("Não foi possível conectar à nuvem no momento.");
+            } finally {
+                if (icon) icon.classList.remove('fa-spin');
+            }
+        }
+
+        // --- FILTROS ---
+        function syncAvailableCategories() {
+            events.forEach(ev => {
+                if (ev.category && !availableCategories.includes(ev.category)) {
+                    availableCategories.push(ev.category);
+                }
+            });
+            const select = document.getElementById('filterCategory');
+            if (!select) return;
+            const current = select.value;
+            select.innerHTML = '<option value="all">Todas Categorias</option>' +
+                availableCategories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+            if (Array.from(select.options).some(o => o.value === current)) {
+                select.value = current;
+            }
+        }
+
+        function clearFilters() {
+            document.getElementById('filterDate').value = '';
+            document.getElementById('filterMonth').value = 'all';
+            document.getElementById('filterEvent').value = '';
+            document.getElementById('filterCategory').value = 'all';
+            document.getElementById('filterLocation').value = '';
+            document.getElementById('filterTask').value = '';
+            document.getElementById('filterResponsible').value = '';
+            render();
+        }
+
+        function getFilteredEvents() {
+            const fDate = document.getElementById('filterDate').value;
+            const fMonth = document.getElementById('filterMonth').value;
+            const fEvent = document.getElementById('filterEvent').value.toLowerCase().trim();
+            const fCategory = document.getElementById('filterCategory').value;
+            const fLocation = document.getElementById('filterLocation').value.toLowerCase().trim();
+            const fTask = document.getElementById('filterTask').value.toLowerCase().trim();
+            const fResp = document.getElementById('filterResponsible').value.toLowerCase().trim();
+
+            return events.filter(ev => {
+                if (fDate && ev.date !== fDate) return false;
+                if (fMonth !== 'all' && (!ev.date || ev.date.substring(5, 7) !== fMonth)) return false;
+                if (fEvent && !(ev.title || '').toLowerCase().includes(fEvent) && !(ev.description || '').toLowerCase().includes(fEvent)) return false;
+                if (fCategory !== 'all' && ev.category !== fCategory) return false;
+                if (fLocation && !(ev.location || '').toLowerCase().includes(fLocation)) return false;
+                if (fTask && !(ev.task || '').toLowerCase().includes(fTask)) return false;
+                if (fResp && !(ev.respName || '').toLowerCase().includes(fResp)) return false;
+                return true;
+            }).sort((a, b) => {
+                const cmpDate = (a.date || '').localeCompare(b.date || '');
+                if (cmpDate !== 0) return cmpDate;
+                return (a.time || '').localeCompare(b.time || '');
+            });
+        }
+
         // --- RENDERIZAÇÃO PRINCIPAL ---
         function render() {
             const filtered = getFilteredEvents();
@@ -1859,6 +2199,14 @@ END:VCALENDAR`;
                 banner.classList.add('hidden');
             }, 3500);
         }
+
+        // INICIALIZAÇÃO DA PÁGINA
+        window.addEventListener('DOMContentLoaded', () => {
+            setupPwaAssetsAndServiceWorker();
+            loadLocalData();
+            syncAvailableCategories();
+            render();
+        });
     </script>
 </body>
 </html>
