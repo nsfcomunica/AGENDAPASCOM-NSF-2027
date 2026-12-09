@@ -120,8 +120,8 @@
                     <div>
                         <h1 class="text-lg sm:text-2xl font-bold tracking-tight flex flex-wrap items-center gap-2">
                             <span>Agenda PASCOM</span>
-                            <span id="syncBadge" class="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center gap-1">
-                                <i class="fa-solid fa-wifi text-emerald-400"></i> On line
+                            <span id="syncBadge" class="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30 flex items-center gap-1">
+                                <i class="fa-solid fa-mobile-screen text-amber-300"></i> Local
                             </span>
                         </h1>
                     </div>
@@ -642,9 +642,38 @@
                 }
             };
 
+            const createFreshSharedBlob = async (payload) => {
+                const createRes = await fetch('https://jsonblob.com/api/jsonBlob', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+                if (!createRes.ok) return null;
+                let loc = createRes.headers.get('Location') || createRes.headers.get('x-jsonblob') || '';
+                if (!loc) {
+                    try {
+                        const bodyJson = await createRes.clone().json();
+                        if (bodyJson && bodyJson.id) loc = bodyJson.id;
+                    } catch (e) {}
+                }
+                if (!loc) return null;
+                const cleanId = loc.includes('/') ? loc.split('/').pop() : loc;
+                const newUrl = `https://jsonblob.com/api/jsonBlob/${cleanId}`;
+                activeBlobUrl = newUrl;
+                localStorage.setItem(BLOB_ID_STORAGE_KEY, newUrl);
+                return newUrl;
+            };
+
             const pushAllToSharedCloud = async () => {
                 broadcastLocal();
-                if (!navigator.onLine) return false;
+                if (!navigator.onLine) {
+                    window.__cloudActive = false;
+                    updateConnectionStatusUI(false);
+                    return false;
+                }
                 const payload = {
                     updatedAt: Date.now(),
                     events: window.getLocalEventsList ? window.getLocalEventsList() : [],
@@ -661,36 +690,36 @@
                     });
 
                     if (!res.ok) {
-                        // Cria um novo blob na nuvem se o anterior expirou
-                        const createRes = await fetch('https://jsonblob.com/api/jsonBlob', {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'Accept': 'application/json'
-                            },
-                            body: JSON.stringify(payload)
-                        });
-                        if (createRes.ok) {
-                            const loc = createRes.headers.get('Location') || createRes.headers.get('x-jsonblob');
-                            if (loc) {
-                                activeBlobUrl = loc.startsWith('http') ? loc : `https://jsonblob.com/api/jsonBlob/${loc}`;
-                                localStorage.setItem(BLOB_ID_STORAGE_KEY, activeBlobUrl);
-                            }
-                            res = createRes;
+                        const createdUrl = await createFreshSharedBlob(payload);
+                        if (createdUrl) {
+                            res = await fetch(createdUrl, {
+                                method: 'PUT',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'Accept': 'application/json'
+                                },
+                                body: JSON.stringify(payload)
+                            });
                         }
                     }
 
-                    if (res.ok) {
+                    if (res && res.ok) {
                         window.__cloudActive = true;
                         updateConnectionStatusUI(true, 'Nuvem Ativa');
                         return true;
                     }
                 } catch (e) {}
+                window.__cloudActive = false;
+                updateConnectionStatusUI(false);
                 return false;
             };
 
             const pullFromSharedCloud = async (initIfMissing = true) => {
-                if (!navigator.onLine) return false;
+                if (!navigator.onLine) {
+                    window.__cloudActive = false;
+                    updateConnectionStatusUI(false);
+                    return false;
+                }
                 try {
                     const res = await fetch(activeBlobUrl, {
                         method: 'GET',
@@ -709,11 +738,17 @@
                             return true;
                         } else if (initIfMissing) {
                             return await pushAllToSharedCloud();
+                        } else {
+                            window.__cloudActive = true;
+                            updateConnectionStatusUI(true, 'Nuvem Ativa');
+                            return true;
                         }
                     } else if (initIfMissing) {
                         return await pushAllToSharedCloud();
                     }
                 } catch (e) {}
+                window.__cloudActive = false;
+                updateConnectionStatusUI(false);
                 return false;
             };
 
@@ -1040,19 +1075,6 @@
             if (window.__deferredInstallPrompt) {
                 const triggered = await triggerNativeInstallPrompt();
                 if (triggered) return;
-            }
-
-            // Em navegadores onde o beforeinstallprompt ainda não foi disparado (ex: aba já instalada ou bloqueio temporário),
-            // tenta abrir o site em uma janela standalone ou exibir instrução enxuta
-            if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
-                try {
-                    const popup = window.open(window.location.href, 'AgendaPASCOMApp', 'popup=yes,width=1024,height=760');
-                    if (popup) {
-                        dismissInstallBanner();
-                        showToastNotification("Abrindo Agenda PASCOM em janela de aplicativo...");
-                        return;
-                    }
-                } catch (e) {}
             }
 
             const modal = document.getElementById('installHelpModal');
