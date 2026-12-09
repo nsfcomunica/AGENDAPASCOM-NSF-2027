@@ -1,820 +1,6 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><script data-bard-client-injected="true">(function(firebaseConfig, initialAuthToken, appId) {
-        window.__firebase_config = firebaseConfig;
-        window.__initial_auth_token = initialAuthToken;
-        window.__app_id = appId;
-            })("\n{\n  \"apiKey\": \"AIzaSyCqyCcs2R2e7AegGjvFAwG98wlamtbHvZY\",\n  \"authDomain\": \"bard-frontend.firebaseapp.com\",\n  \"projectId\": \"bard-frontend\",\n  \"storageBucket\": \"bard-frontend.firebasestorage.app\",\n  \"messagingSenderId\": \"175205271074\",\n  \"appId\": \"1:175205271074:web:2b7bd4d34d33bf38e6ec7b\"\n}\n","eyJhbGciOiJSUzI1NiIsImtpZCI6ImU1MzJlZTE3NDhmMzVlYzA5NDhjNzI4ODgzMWYwYjZmZTU3OThhZWIiLCJ0eXAiOiJKV1QifQ.eyJzdWIiOiJmaXJlYmFzZS1hZG1pbnNkay1mYnN2Y0BiYXJkLWZyb250ZW5kLmlhbS5nc2VydmljZWFjY291bnQuY29tIiwiYXVkIjoiaHR0cHM6Ly9pZGVudGl0eXRvb2xraXQuZ29vZ2xlYXBpcy5jb20vZ29vZ2xlLmlkZW50aXR5LmlkZW50aXR5dG9vbGtpdC52MS5JZGVudGl0eVRvb2xraXQiLCJ1aWQiOiIxMDc3ODYyMjkxNDkyMTUxNTUxNyIsImlzcyI6ImZpcmViYXNlLWFkbWluc2RrLWZic3ZjQGJhcmQtZnJvbnRlbmQuaWFtLmdzZXJ2aWNlYWNjb3VudC5jb20iLCJjbGFpbXMiOnsiYXBwSWQiOiJjXzA4NDM3ZjQ2ZTNkNDg3ZTRfaW5kZXguaHRtbC03MDkifSwiZXhwIjoxNzk2ODQyODIwLCJpYXQiOjE3OTY4MzkyMjAsImFsZyI6IlJTMjU2In0.QOPzljNAtQGlUF7LCOTyttKC7dfHAnGWxM1Mfv611RJRVvq_rXJRA4nPhOU7va706n_pUTEXLOIBF561P_FTDkPSbttFql-MCqofAVHeMoxLdx9ak5ZklzCLUWDJyjEbxvkHVMe5B3Xj9q8GalmliLtrghdshGe0R5i_DDsSuP5mhQNZlfJ_xG9DV2321HM4cJwOeGHbCYsfm-4W6CfuoCvvf3huwCP3ICBQ3ktKkvxgAvIglRdsVKiP-VFnorv0oeIk7qgo5uH4HhsE_Vbp9LP8Obgs7yWIbEfQrw46ytAIbGAUG__LzxM3fVi_bsdoWGagncY3ZnXImgsKrZkHZw","c_08437f46e3d487e4_index.html-709")</script><script data-bard-client-injected="true">
-  document.addEventListener('input', (event) => {
-    if (event.target && (event.target.isContentEditable || event.target.hasAttribute('contenteditable'))) {
-      const clonedDoc = document.cloneNode(true);
-      const injectedScripts = clonedDoc.querySelectorAll('[data-bard-client-injected="true"]');
-      injectedScripts.forEach(el => el.remove());
-      window.parent.postMessage({
-        type: 'inlineEdit',
-        html: '<!DOCTYPE html>\n' + clonedDoc.documentElement.outerHTML
-      }, '*');
-    }
-  });
-</script><script data-bard-client-injected="true">(function(){'use strict';window.addEventListener("message",a=>{a.data&&a.data.type==="SUPPLEMENTAL_DATA_UPDATE"&&window.dispatchEvent(new CustomEvent("supplementaldataupdate",{detail:a.data.data}))});}).call(this);
-</script><script data-bard-client-injected="true">(function() {
-  const SCROLL_KEYS = new Set([
-    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
-    ' ', 'Spacebar', 'PageUp', 'PageDown', 'Home', 'End',
-  ]);
-  const HORIZONTAL_KEYS = new Set(['ArrowLeft', 'ArrowRight']);
-
-  function isTextEntryTarget(target) {
-    if (!target) return false;
-    const tagName = target.tagName;
-    return tagName === 'INPUT' || tagName === 'TEXTAREA' ||
-        tagName === 'SELECT' || target.isContentEditable === true;
-  }
-
-  // An element absorbs the key only if it both overflows on the axis being
-  // scrolled and is configured to scroll on that axis. The cheap dimension
-  // test runs first because getComputedStyle forces a style recalc, and this
-  // runs on every keypress. Each axis is read from its own longhand: the
-  // 'overflow' shorthand serializes as two values when the axes differ, which
-  // is the common 'overflow-x: hidden; overflow-y: auto' pane.
-  function canScroll(node, horizontal) {
-    const overflows = horizontal ? node.scrollWidth > node.clientWidth
-                                 : node.scrollHeight > node.clientHeight;
-    if (!overflows) return false;
-    const style = window.getComputedStyle(node);
-    const overflow = horizontal ? style.overflowX : style.overflowY;
-    return overflow === 'auto' || overflow === 'scroll';
-  }
-
-  // Walks up from the event target so nested scrollers keep their behavior.
-  // <body> is included because pages that pin the root height make it the
-  // scroll container.
-  function hasScrollableAncestor(target, horizontal) {
-    let node = target;
-    while (node && node !== document.documentElement) {
-      if (canScroll(node, horizontal)) return true;
-      node = node.parentElement;
-    }
-    return false;
-  }
-
-  function rootCanScroll(horizontal) {
-    const scroller = document.scrollingElement || document.documentElement;
-    if (!scroller) return false;
-    // Tolerate a pixel of rounding so subpixel layouts do not look scrollable.
-    return horizontal ? scroller.scrollWidth > window.innerWidth + 1
-                      : scroller.scrollHeight > window.innerHeight + 1;
-  }
-
-  window.addEventListener('keydown', function(event) {
-    if (!SCROLL_KEYS.has(event.key)) return;
-    if (event.defaultPrevented) return;
-    // Alt and Meta turn arrows into browser history navigation, and Ctrl is
-    // reserved for shortcuts, so none of them are scroll intent.
-    if (event.altKey || event.metaKey || event.ctrlKey) return;
-
-    const target = event.target;
-    if (isTextEntryTarget(target)) return;
-
-    // Anything that can still absorb the scroll gets to keep it.
-    const horizontal = HORIZONTAL_KEYS.has(event.key);
-    if (rootCanScroll(horizontal)) return;
-    if (hasScrollableAncestor(target, horizontal)) return;
-
-    event.preventDefault();
-  }, {capture: true, passive: false});
-})();</script><script data-bard-client-injected="true">(function() {
-  // Ensure this script is executed only once
-  if (window.firebaseAuthBridgeScriptLoaded) {
-    return;
-  }
-  window.firebaseAuthBridgeScriptLoaded = true;
-
-  let nextTokenPromiseId = 0;
-
-  // Stores { resolve, reject } for ongoing token requests
-  const pendingTokenPromises = {};
-
-  // Listen for messages from the Host Application
-  window.addEventListener('message', function(event) {
-
-    const messageData = event.data;
-
-  if (messageData && messageData.type === 'RESOLVE_NEW_FIREBASE_TOKEN') {
-      const { success, token, error, promiseId } = messageData ?? {};
-      if (pendingTokenPromises[promiseId]) {
-        if (success) {
-          pendingTokenPromises[promiseId].resolve(token);
-        } else {
-          pendingTokenPromises[promiseId].reject(new Error(error || 'Token refresh failed from host.'));
-        }
-        delete pendingTokenPromises[promiseId];
-      }
-    }
-  });
-
-  // Expose a function for the Generated App to request a new Firebase token
-  window.requestNewFirebaseToken = function() {
-    const currentPromiseId = nextTokenPromiseId++;
-    const promise = new Promise((resolve, reject) => {
-      pendingTokenPromises[currentPromiseId] = { resolve, reject };
-    });
-    if (window.parent && window.parent !== window) {
-      window.parent.postMessage({
-        type: 'REQUEST_NEW_FIREBASE_TOKEN',
-        promiseId: currentPromiseId
-      }, '*');
-    } else {
-      pendingTokenPromises[currentPromiseId].reject(new Error('No parent window to request token from.'));
-      delete pendingTokenPromises[currentPromiseId];
-    }
-    return promise;
-  };
-})();</script><script data-bard-client-injected="true">
-let realOriginalGetUserMedia = null;
-if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-  realOriginalGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
-}
-
-(function() {
-  if (navigator.mediaDevices && navigator.mediaDevices.__proto__) {
-    try {
-      Object.defineProperty(navigator.mediaDevices.__proto__, 'getUserMedia', {
-        get: function() {
-          return undefined; // Or throw an error
-        },
-        configurable: false
-      });
-    } catch (error) {
-      console.error("Error defining prototype getter:", error);
-    }
-  }
-})();
-
-(function() {
-  const pendingMediaResolvers = {};
-  let nextMediaPromiseId = 0;
-
-  function requestMediaPermissions(constraints) {
-    const mediaPromiseId = nextMediaPromiseId++;
-    const promise = new Promise((resolve, reject) => {
-      pendingMediaResolvers[mediaPromiseId] = (granted) => {
-        delete pendingMediaResolvers[mediaPromiseId];
-        resolve(granted);
-      };
-    });
-
-    window.parent.postMessage({
-      type: 'requestMediaPermission',
-      constraints: constraints,
-      promiseId: mediaPromiseId,
-    }, '*');
-
-    return promise;
-  }
-
-  let originalGetUserMedia = realOriginalGetUserMedia;
-
-  function interceptGetUserMedia() {
-    if (navigator.mediaDevices) {
-      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
-        value: function(constraints) {
-          return requestMediaPermissions(constraints).then((granted) => {
-            if (granted) {
-              if (originalGetUserMedia) {
-                return originalGetUserMedia(constraints);
-              } else {
-                throw new Error("Original getUserMedia not available.");
-              }
-            } else {
-              throw new DOMException('Permission denied', 'NotAllowedError');
-            }
-          });
-        },
-        writable: false,
-        configurable: false
-      });
-    }
-  }
-
-  interceptGetUserMedia();
-
-  const observer = new MutationObserver(function(mutationsList, observer) {
-    for (const mutation of mutationsList) {
-      if (mutation.type === 'reconfigured' && mutation.name === 'getUserMedia' && mutation.object === navigator.mediaDevices) {
-        interceptGetUserMedia();
-      } else if (mutation.type === 'attributes' && mutation.attributeName === 'getUserMedia' && mutation.target === navigator.mediaDevices) {
-        interceptGetUserMedia();
-      } else if (mutation.type === 'childList' && mutation.addedNodes) {
-        mutation.addedNodes.forEach(node => {
-          if (node === navigator.mediaDevices) {
-            interceptGetUserMedia();
-          }
-        });
-      }
-    }
-  });
-
-  function interceptSpeechRecognition() {
-    if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
-      return;
-    }
-
-    const OriginalSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-
-    const SpeechRecognitionWrapper = function(...args) {
-      const recognizer = new OriginalSpeechRecognition(...args);
-      const originalStart = recognizer.start.bind(recognizer);
-
-      recognizer.start = function() {
-        requestMediaPermissions({ audio: true }).then(granted => {
-          if (granted) {
-            originalStart();
-          } else {
-            const errorEvent = new SpeechRecognitionErrorEvent('error');
-            errorEvent.error = 'not-allowed'; // This is the standard error for permission denial.
-            recognizer.dispatchEvent(errorEvent);
-          }
-        });
-      };
-
-      return recognizer;
-    };
-
-    SpeechRecognitionWrapper.prototype = OriginalSpeechRecognition.prototype;
-    SpeechRecognitionWrapper.prototype.constructor = SpeechRecognitionWrapper;
-
-    if (window.SpeechRecognition) {
-      window.SpeechRecognition = SpeechRecognitionWrapper;
-    }
-    if (window.webkitSpeechRecognition) {
-      window.webkitSpeechRecognition = SpeechRecognitionWrapper;
-    }
-  }
-
-  interceptSpeechRecognition();
-
-  window.addEventListener('message', function(event) {
-    if (event.data) {
-      if (event.data.type === 'resolveMediaPermission') {
-        const { promiseId, granted } = event.data;
-        if (pendingMediaResolvers[promiseId]) {
-          pendingMediaResolvers[promiseId](granted);
-        }
-      }
-    }
-  });
-
-})();</script><script ws-interception-config="{&quot;parentOrigin&quot;:&quot;https://gemini.google.com&quot;,&quot;proxiedDomains&quot;:[]}" data-bard-client-injected="true">(function(){'use strict';var u=typeof Object.defineProperties=="function"?Object.defineProperty:function(b,d,e){if(b==Array.prototype||b==Object.prototype)return b;b[d]=e.value;return b};function v(b){b=["object"==typeof globalThis&&globalThis,b,"object"==typeof window&&window,"object"==typeof self&&self,"object"==typeof global&&global];for(var d=0;d<b.length;++d){var e=b[d];if(e&&e.Math==Math)return e}throw Error("Cannot find global object");}var w=v(this);
-function y(b,d){if(d)a:{var e=w;b=b.split(".");for(var h=0;h<b.length-1;h++){var k=b[h];if(!(k in e))break a;e=e[k]}b=b[b.length-1];h=e[b];d=d(h);d!=h&&d!=null&&u(e,b,{configurable:!0,writable:!0,value:d})}}function z(b){function d(h){return b.next(h)}function e(h){return b.throw(h)}return new Promise(function(h,k){function m(n){n.done?h(n.value):Promise.resolve(n.value).then(d,e).then(m,k)}m(b.next())})}y("globalThis",function(b){return b||w});/*
-
- Copyright The Closure Library Authors.
- SPDX-License-Identifier: Apache-2.0
-*/
-function A(b,d){function e(){}e.prototype=d.prototype;b.i=d.prototype;b.prototype=new e;b.prototype.constructor=b;b.h=function(h,k,m){for(var n=Array(arguments.length-2),p=2;p<arguments.length;p++)n[p-2]=arguments[p];return d.prototype[k].apply(h,n)}};function B(b,d,e="*"){function h(a){if(typeof a==="string")return F.encode(a).buffer;if(a instanceof ArrayBuffer)return a.slice(0);if(ArrayBuffer.isView(a))return a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength);throw Error("Invalid data type");}function k(a){a=h(a);var f={type:"send",data:new Uint8Array(a)},g;(g=r)==null||g.postMessage(f,[a])}function m(){if(!r)throw Error("Data port not captured yet.");r.onmessage=a=>{if(a.data.type==="message"){a=new MessageEvent("message",{data:G.decode(a.data.data)});
-let f;(f=c.onmessage)==null||f.call(c,a);c.dispatchEvent(a)}}}function n(){if(!t)throw Error("Control port not captured yet.");t.onmessage=a=>{switch(a.data.type){case "open":l=1;var f=new Event("open"),g;(g=c.onopen)==null||g.call(c,f);c.dispatchEvent(f);q.forEach(H=>{k(H)});q=[];break;case "close":g=a.data;l=3;g=new CloseEvent("close",{code:g.code,reason:g.reason,wasClean:g.wasClean});(f=c.onclose)==null||f.call(c,g);c.dispatchEvent(g);break;case "error":l=3;f=new Event("error");let x;(x=c.onerror)==
-null||x.call(c,f);c.dispatchEvent(f)}}}function p(a){return z(function*(){var f=new MessageChannel;t=f.port1;var g=new MessageChannel;r=g.port1;n();m();window.parent.postMessage({type:"websocket_open",portOrdering:["control","data"],url:b,protocols:a||[],connectionId:I},e,[f.port2,g.port2])}())}var c=Reflect.construct(EventTarget,[],new.target);c.CONNECTING=0;c.OPEN=1;c.CLOSING=2;c.CLOSED=3;c.url=b;c.binaryType="arraybuffer";c.protocol="";c.extensions="";var l=0,t=null,r=null,q=[],F=new TextEncoder,
-G=new TextDecoder;c.onopen=null;c.onmessage=null;c.onclose=null;c.onerror=null;Object.defineProperty(c,"readyState",{get:()=>l,enumerable:!0,configurable:!0});Object.defineProperty(c,"bufferedAmount",{get:()=>{var a=0;q.forEach(f=>{a+=typeof f==="string"?f.length:f.byteLength});return a},enumerable:!0,configurable:!0});var I=function(){var a;return((a=globalThis.crypto)==null?0:a.randomUUID)?globalThis.crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,f=>{var g=Math.random()*
-16|0;return(f==="x"?g:g&3|8).toString(16)})}();c.send=a=>{if(l===1)a instanceof Blob?a.arrayBuffer().then(f=>{k(f)}):k(a);else if(l===0)if(typeof a==="string")q.push(a);else if(a instanceof ArrayBuffer||ArrayBuffer.isView(a))q.push(h(a));else throw Error("Sending Blob is not supported before the connection is open.");else console.debug("WebSocket send called in CLOSING or CLOSED state; ignored.")};c.close=(a=1E3,f="")=>{if(l!==2&&l!==3){l=2;a={type:"close",code:a,reason:f,wasClean:a===1E3};var g;
-(g=t)==null||g.postMessage(a)}};Promise.resolve().then(()=>p(d));return c}A(B,EventTarget);var C=document.currentScript,D=C==null?void 0:C.getAttribute("ws-interception-config");if(!D)throw Error("WebSocket Interceptor: Missing ws-interception-config attribute in the script tag.");var E=JSON.parse(D);if(!E.parentOrigin||typeof E.parentOrigin!=="string")throw Error("WebSocket Interceptor: Invalid parentOrigin in ws-interception-config");
-(function(b){var d=Object.getOwnPropertyDescriptor(window,"WebSocket");if(!d||d.writable||d.configurable)d=Object.assign(function(e,h){try{let k=(new URL(e)).hostname;if(b.proxiedDomains.some(m=>k===m||k.endsWith(`.${m}`)))return new B(e,h,b.parentOrigin)}catch(k){throw window.parent.postMessage({type:"websocket_blocked",url:e,reason:"blocked_invalid_url"},b.parentOrigin),new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");}window.parent.postMessage({type:"websocket_blocked",
-url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");},{CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3}),Object.defineProperty(window,"WebSocket",{value:d,writable:!1,configurable:!1})})({proxiedDomains:E.proxiedDomains||[],parentOrigin:E.parentOrigin});}).call(this);
-</script><script data-bard-client-injected="true">((function(modelInformation) {
-  const originalFetch = window.fetch;
-  // TODO: b/421908508 - Move these out of the script and match all generative AI model calls.
-  let googleLlmBaseApiUrls = [
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':streamGenerateContent',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':generateContent',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predict',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predictLongRunning',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageEditModelName + ':generateContent',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageTransformModelName + ':generateContent',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predict',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predictLongRunning',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.ttsModelName + ':generateContent',
-  ];
-  modelInformation.deprecatedTextModelNames.forEach((modelName) => {
-    googleLlmBaseApiUrls.push(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
-    );
-  });
-  modelInformation.deprecatedImageModelNames.forEach((modelName) => {
-    googleLlmBaseApiUrls.push(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predict',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predictLongRunning',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
-    );
-  });
-  modelInformation.deprecatedGenerateImageModelNames.forEach((modelName) => {
-    googleLlmBaseApiUrls.push(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
-    );
-  });
-  modelInformation.deprecatedImageTransformModelNames.forEach((modelName) => {
-    googleLlmBaseApiUrls.push(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
-    );
-  });
-
-  const pendingFetchResolvers = {};
-  let nextPromiseId = 0;
-
-  function handleStringInput(input, optionsArgument) {
-    const actualUrl = input;
-    const fetchCallArgs = [actualUrl, optionsArgument];
-    const effectiveOptions = optionsArgument || {};
-    const bodyForApiKeyCheck = effectiveOptions.body;
-    const bodyForPostMessage = effectiveOptions.body;
-    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
-  }
-
-  function handleRequestInput(input, optionsArgument) {
-    const actualUrl = input.url;
-    const fetchCallArgs = [input, optionsArgument];
-    const effectiveOptions = { method: input.method, headers: new Headers(input.headers) };
-    let bodyForApiKeyCheck;
-    let bodyForPostMessage;
-
-    if (optionsArgument) {
-      if (optionsArgument.method) effectiveOptions.method = optionsArgument.method;
-      if (optionsArgument.headers) effectiveOptions.headers = new Headers(optionsArgument.headers);
-      if ('body' in optionsArgument) {
-        bodyForApiKeyCheck = optionsArgument.body;
-        bodyForPostMessage = optionsArgument.body;
-      } else {
-        bodyForApiKeyCheck = undefined;
-        bodyForPostMessage = input.body;
-      }
-    } else {
-      bodyForApiKeyCheck = undefined;
-      bodyForPostMessage = input.body;
-    }
-    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
-  }
-
-  window.fetch = function(input, optionsArgument) {
-    let actualUrl;
-    let fetchCallArgs;
-    let effectiveOptions = {};
-    let bodyForApiKeyCheck;
-    let bodyForPostMessage;
-
-    if (typeof input === 'string') {
-      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleStringInput(input, optionsArgument));
-    } else if (input instanceof Request) {
-      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleRequestInput(input, optionsArgument));
-    } else {
-      return originalFetch.apply(window, [input, optionsArgument]);
-    }
-
-    effectiveOptions.method = effectiveOptions.method || 'GET';
-    if (!effectiveOptions.headers) {
-      effectiveOptions.headers = new Headers();
-    }
-
-
-    if (typeof actualUrl === 'string' && googleLlmBaseApiUrls.some((url) => actualUrl.startsWith(url))) {
-      let apiKeyIsNull = true;
-
-      const regex = new RegExp("models/([^:]+)");
-      const modelNameMatch = actualUrl.match(regex);
-      const modelName = modelNameMatch ? modelNameMatch[1] : 'unspecified';
-
-
-      try {
-        const urlObject = new URL(actualUrl);  // Use URL object for robust parsing
-        const apiKeyParam = urlObject.searchParams.get('key');
-        if (apiKeyParam) {
-          apiKeyIsNull = false;
-        }
-      } catch (e) {
-        // Continue checks even if URL parsing fails
-      }
-
-      if (apiKeyIsNull && effectiveOptions.headers) {
-        const h = new Headers(effectiveOptions.headers);
-        const apiKeyHeaderValue = h.get('X-API-Key') || h.get('x-api-key');
-        if (apiKeyHeaderValue) {
-          apiKeyIsNull = false;
-          return originalFetch.apply(window, fetchCallArgs);
-        }
-      }
-
-      if (apiKeyIsNull && effectiveOptions.method && ['POST', 'PUT', 'PATCH'].includes(effectiveOptions.method.toUpperCase()) && typeof bodyForApiKeyCheck === 'string') {
-        try {
-          const bodyData = JSON.parse(bodyForApiKeyCheck);
-          if (bodyData && bodyData.apiKey) {
-            apiKeyIsNull = false;
-            return originalFetch.apply(window, fetchCallArgs);
-          }
-        } catch (e) {
-          // Ignore JSON parsing errors
-        }
-      }
-
-      if(apiKeyIsNull) {
-        const promiseId = nextPromiseId++;
-        const promise = new Promise((resolve) => {
-          pendingFetchResolvers[promiseId] = (resolvedResponse) => {
-            delete pendingFetchResolvers[promiseId];
-            resolve(resolvedResponse);
-          };
-        });
-
-        let serializedBodyForPostMessage;
-        if (typeof bodyForPostMessage === 'string' || bodyForPostMessage == null) {
-            serializedBodyForPostMessage = bodyForPostMessage;
-        } else if (bodyForPostMessage instanceof ReadableStream) {
-            serializedBodyForPostMessage = null;
-        } else {
-            try {
-                serializedBodyForPostMessage = JSON.stringify(bodyForPostMessage);
-            } catch (e) {
-                serializedBodyForPostMessage = null;
-            }
-        }
-
-        const messageOptions = {
-            method: effectiveOptions.method,
-            headers: Object.fromEntries(new Headers(effectiveOptions.headers).entries()),
-            body: serializedBodyForPostMessage
-        };
-
-        window.parent.postMessage({
-          type: 'requestFetch',
-          url: actualUrl,
-          modelName: modelName,
-          options: messageOptions,
-          promiseId: promiseId,
-        }, '*');
-
-        return promise;
-      }
-      return originalFetch.apply(window, fetchCallArgs);
-    }
-    return originalFetch.apply(window, fetchCallArgs);
-  };
-
-  window.addEventListener('message', function(event) {
-    if (event.data && event.data.type === 'resolveFetch') {
-      const { promiseId, response } = event.data;
-      if (pendingFetchResolvers[promiseId]) {
-        try {
-          const reconstructedResponse = new Response(response.body, {
-            status: response.status,
-            statusText: response.statusText,
-            headers: new Headers(response.headers),
-          });
-          pendingFetchResolvers[promiseId](reconstructedResponse);
-        } catch (error) {
-          pendingFetchResolvers[promiseId](new Response(null, { status: 500, statusText: "Interceptor Response Reconstruction Error" }));
-        }
-      }
-    }
-  });
-
-}))({"textModelName":"gemini-3-flash-preview","imageModelName":"imagen-4.0-generate-001","imageEditModelName":"gemini-3.1-flash-image","imageTransformModelName":"gemini-3-pro-image","videoModelName":"veo-2.0-generate-001","ttsModelName":"gemini-2.5-flash-preview-tts","deprecatedTextModelNames":["gemini-2.0-flash","gemini-2.5-flash","gemini-2.5-flash-preview-04-17","gemini-2.5-flash-preview-05-20","gemini-2.5-flash-preview-09-2025"],"deprecatedImageModelNames":["imagen-3.0-generate-001","imagen-3.0-generate-002"],"deprecatedGenerateImageModelNames":["gemini-2.5-flash-image-preview","gemini-2.5-flash-image","gemini-3.1-flash-image-preview"],"deprecatedImageTransformModelNames":["gemini-3-pro-image-preview-11-2025"]})</script><script data-bard-client-injected="true">(function() {
-  const OVERLAY_SELECTOR =
-    'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="combobox"]';
-
-  function isVisibleOverlay(element) {
-    if (element.closest('[hidden], [aria-hidden="true"], [inert]')) {
-      return false;
-    }
-    if (window.getComputedStyle(element).visibility === 'hidden') {
-      return false;
-    }
-    for (let cur = element; cur; cur = cur.parentElement) {
-      if (window.getComputedStyle(cur).display === 'none') {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  function hasOpenOverlay() {
-    const candidates = document.querySelectorAll(OVERLAY_SELECTOR);
-    for (let i = 0; i < candidates.length; i++) {
-      if (isVisibleOverlay(candidates[i])) {
-        return true;
-      }
-    }
-    try {
-      if (document.querySelector('[popover]:popover-open')) {
-        return true;
-      }
-    } catch (e) {
-      // Ignore engines that do not support :popover-open.
-    }
-    return false;
-  }
-
-  function isNonEmptySearchInput(target) {
-    return (
-      Boolean(target) &&
-      target.tagName === 'INPUT' &&
-      typeof target.type === 'string' &&
-      target.type.toLowerCase() === 'search' &&
-      typeof target.value === 'string' &&
-      target.value.length > 0
-    );
-  }
-
-  function shouldIgnoreEscape(event) {
-    return (
-      event.key !== 'Escape' ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey ||
-      event.isComposing ||
-      event.repeat ||
-      event.keyCode === 229 ||
-      isNonEmptySearchInput(event.target)
-    );
-  }
-
-  let shouldIgnoreCaptureState = false;
-
-  window.addEventListener(
-    'keydown',
-    function(event) {
-      if (event.key === 'Escape') {
-        shouldIgnoreCaptureState =
-          hasOpenOverlay() || isNonEmptySearchInput(event.target);
-      }
-    },
-    {capture: true},
-  );
-
-  window.addEventListener('keydown', function(event) {
-    if (
-      shouldIgnoreEscape(event) ||
-      event.defaultPrevented ||
-      shouldIgnoreCaptureState
-    ) {
-      return;
-    }
-    const wasBlockedOnCapture = shouldIgnoreCaptureState;
-    queueMicrotask(function() {
-      if (event.defaultPrevented || wasBlockedOnCapture) {
-        return;
-      }
-      if (window.parent && window.parent !== window) {
-        window.parent.postMessage({'type': 'escapeKey'}, '*');
-      }
-    });
-  });
-})();</script><script data-bard-client-injected="true">(function() {
-  function normalizeSlug(str) {
-    try {
-      return str
-        .trim()
-        .toLowerCase()
-        .replace(/[^p{L}p{N}s_-]/gu, '')
-        .replace(/s+/g, '-');
-    } catch (e) {
-      return str
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9s_-]/g, '')
-        .replace(/s+/g, '-');
-    }
-  }
-
-  function findTargetElement(hash) {
-    if (!hash || hash === '#') {
-      return null;
-    }
-    const rawId = hash.startsWith('#') ? hash.slice(1) : hash;
-    let decodedId = rawId;
-    try {
-      decodedId = decodeURIComponent(rawId);
-    } catch (e) {
-      // Ignore URI malformed errors.
-    }
-
-    // 1. Direct ID match (raw and decoded).
-    let target = document.getElementById(rawId) || document.getElementById(decodedId);
-    if (target) {
-      return target;
-    }
-
-    // 2. Name attribute match (<a name="...">).
-    try {
-      if (typeof CSS !== 'undefined' && CSS.escape) {
-        target =
-          document.querySelector('[name="' + CSS.escape(rawId) + '"]') ||
-          document.querySelector('[name="' + CSS.escape(decodedId) + '"]');
-      } else {
-        const namedElements = document.getElementsByName(rawId);
-        if (namedElements && namedElements.length > 0) {
-          return namedElements[0];
-        }
-      }
-    } catch (e) {
-      // Ignore querySelector syntax errors.
-    }
-    if (target) {
-      return target;
-    }
-
-    // 3. Match heading text by slug (for Markdown TOCs where headings lack explicit IDs).
-    const targetSlug = normalizeSlug(decodedId);
-    if (targetSlug) {
-      for (const heading of document.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
-        if (normalizeSlug(heading.textContent || '') === targetSlug) {
-          return heading;
-        }
-      }
-    }
-
-    return null;
-  }
-
-  document.addEventListener('click', function(event) {
-    const target = event.target;
-    const anchor = target && typeof target.closest === 'function' ? target.closest('a') : null;
-    if (!anchor) {
-      return;
-    }
-
-    const href = anchor.getAttribute('href');
-    if (
-      !href ||
-      href.trim().toLowerCase().startsWith('javascript:') ||
-      anchor.hasAttribute('download')
-    ) {
-      return;
-    }
-
-    // Check if the link is an in-page hash / anchor link.
-    if (href.startsWith('#')) {
-      event.preventDefault();
-      const targetElement = findTargetElement(href);
-      if (targetElement) {
-        targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
-      }
-      return;
-    }
-
-    // Check if the URL has the same origin/pathname but with a hash.
-    try {
-      const url = new URL(anchor.href, window.location.href);
-      if (
-        url.hash &&
-        url.origin === window.location.origin &&
-        url.pathname === window.location.pathname
-      ) {
-        event.preventDefault();
-        const targetElement = findTargetElement(url.hash);
-        if (targetElement) {
-          targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
-        }
-        return;
-      }
-    } catch (e) {
-      // Fall through if URL parsing fails.
-    }
-
-    // For all external or full navigation links, prevent iframe-level navigation
-    // (which breaks in AGSA WebView or sandboxed iframes) and ensure they open
-    // safely in a new tab/window.
-    if (anchor.target !== '_blank') {
-      event.preventDefault();
-      window.open(anchor.href, '_blank', 'noopener,noreferrer');
-    }
-  }, {capture: true});
-})();</script><script data-bard-client-injected="true">(function(){'use strict';function a(){window.parent.postMessage({type:"interaction"},"*")}window.addEventListener("click",a,{capture:!0,passive:!0});window.addEventListener("touchstart",a,{capture:!0,passive:!0});window.addEventListener("keydown",a,{capture:!0,passive:!0});}).call(this);
-</script><script data-bard-client-injected="true">(function() {
-  const originalConsoleLog = console.log;
-  const originalConsoleError = console.error;
-
-    /**
-   * Normalizes an error event or a promise rejection reason into a structured error object.
-   * @param {*} errorEventOrReason The error object or reason.
-   * @return {object} Structured error data { message, name, stack }.
-   */
-  function getErrorObject(errorEventOrReason) {
-    if (errorEventOrReason instanceof Error) {
-      return {
-        message: errorEventOrReason.message,
-        name: errorEventOrReason.name,
-        stack: errorEventOrReason.stack,
-      };
-    }
-    // Fallback for non-Error objects.
-    try {
-      return {
-        message: JSON.stringify(errorEventOrReason),
-        name: 'UnknownErrorType',
-        stack: null,
-      };
-    } catch (e) {
-      return {
-        message: String(errorEventOrReason),
-        name: 'UnknownErrorTypeNonStringifiable',
-        stack: null,
-      };
-    }
-  }
-
-  /**
-   * Converts an array of arguments (from log/error) into a single string.
-   * Handles Error objects specially to include their message and stack.
-   * @param {Array<*>} args - Arguments passed to console methods.
-   * @return {string} A string representation of the arguments.
-   */
-  function stringifyArgs(args) {
-    return args
-      .map((arg) => {
-        if (arg instanceof Error) {
-          const {message, stack} = arg;
-          return `Error: ${message}${stack ? ('\nStack: ' + stack) : ''}`;
-        }
-        if (typeof arg === 'object' && arg !== null) {
-          try {
-            return JSON.stringify(arg);
-          } catch (error) {
-            return '[Circular Object]';
-          }
-        } else {
-          return String(arg);
-        }
-      })
-      .join(' ');
-  }
-
-  console.log = function(...args) {
-    const logString = stringifyArgs(args);
-    window.parent.postMessage({ type: 'log', message: logString }, '*');
-    originalConsoleLog.apply(console, args);
-  };
-
-  console.error = function(...args) {
-    let errorData;
-    if (args.length > 0 && args[0] instanceof Error) {
-      const err = args[0];
-      // If the first arg is an Error, capture its details.
-      errorData = {
-        type: 'error',
-        source: 'CONSOLE_ERROR',
-        ...getErrorObject(err),
-        rawArgsString: stringifyArgs(args.slice(1)),
-        timestamp: new Date().toISOString(),
-      };
-    } else {
-      // If not an Error object, treat all args as a general error message.
-      errorData = {
-        type: 'error',
-        source: 'CONSOLE_ERROR',
-        message: stringifyArgs(args),
-        name: 'ConsoleLoggedError',
-        stack: null,
-        timestamp: new Date().toISOString(),
-      };
-    }
-    window.parent.postMessage(errorData, '*');
-    originalConsoleError.apply(console, args);
-  };
-
-  // Listen for global unhandled synchronous errors.
-  window.addEventListener('error', function(event) {
-    const errorDetails = event.error ? getErrorObject(event.error) : {
-      message: event.message,
-      name: 'GlobalError',
-      stack: null,
-      filename: event.filename,
-      lineno: event.lineno,
-      colno: event.colno,
-    };
-
-    window.parent.postMessage({
-      type: 'error',
-      source: 'global',
-      ...errorDetails,
-      message: errorDetails.message || event.message,
-      timestamp: new Date().toISOString(),
-    }, '*');
-  });
-
-  // Listen for unhandled promise rejections (asynchronous errors).
-  window.addEventListener('unhandledrejection', function(event) {
-    const errorDetails = getErrorObject(event.reason);
-
-    window.parent.postMessage({
-      type: 'error',
-      source: 'unhandledrejection',
-      ...errorDetails,
-      message: errorDetails.message || 'Unhandled Promise Rejection',
-      timestamp: new Date().toISOString(),
-    }, '*');
-  });
-
-})();</script>
+<html lang="pt-BR">
+<head>
     <!-- Metadados essenciais e configuração de viewport responsivo -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
@@ -830,8 +16,8 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     <meta name="apple-mobile-web-app-title" content="Agenda PASCOM">
 
     <!-- Ícones e Manifesto PWA -->
-    <link rel="icon" id="favicon-link" type="image/png" href="data:image/png;base64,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">
-    <link rel="apple-touch-icon" id="apple-touch-icon-link" href="data:image/png;base64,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">
+    <link rel="icon" id="favicon-link" type="image/png">
+    <link rel="apple-touch-icon" id="apple-touch-icon-link">
     <link rel="manifest" id="manifest-link" href="./manifest.json">
 
     <!-- Captura antecipada do evento nativo beforeinstallprompt e conclusão appinstalled -->
@@ -918,7 +104,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <!-- Fonte Inter -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
     <style>
         body {
@@ -935,7 +121,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             }
         }
     </style>
-<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.bottom-5{bottom:1.25rem}.left-1\/2{left:50%}.right-0{right:0px}.top-0{top:0px}.z-30{z-index:30}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.my-1{margin-top:0.25rem;margin-bottom:0.25rem}.mb-1{margin-bottom:0.25rem}.mb-2{margin-bottom:0.5rem}.mr-1{margin-right:0.25rem}.mr-2{margin-right:0.5rem}.mt-2{margin-top:0.5rem}.mt-0\.5{margin-top:0.125rem}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-11{height:2.75rem}.h-8{height:2rem}.h-4{height:1rem}.max-h-24{max-height:6rem}.max-h-60{max-height:15rem}.max-h-\[90vh\]{max-height:90vh}.max-h-\[92vh\]{max-height:92vh}.min-h-screen{min-height:100vh}.w-11{width:2.75rem}.w-4{width:1rem}.w-56{width:14rem}.w-8{width:2rem}.w-full{width:100%}.w-12{width:3rem}.w-20{width:5rem}.w-28{width:7rem}.w-32{width:8rem}.w-36{width:9rem}.w-40{width:10rem}.w-44{width:11rem}.min-w-\[200px\]{min-width:200px}.min-w-full{min-width:100%}.max-w-7xl{max-width:80rem}.max-w-\[92vw\]{max-width:92vw}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.max-w-sm{max-width:24rem}.max-w-xl{max-width:36rem}.shrink-0{flex-shrink:0}.flex-grow{flex-grow:1}.-translate-x-1\/2{--tw-translate-x:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-3\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.875rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.divide-y > :not([hidden]) ~ :not([hidden]){--tw-divide-y-reverse:0;border-top-width:calc(1px * calc(1 - var(--tw-divide-y-reverse)));border-bottom-width:calc(1px * var(--tw-divide-y-reverse))}.divide-slate-200 > :not([hidden]) ~ :not([hidden]){--tw-divide-opacity:1;border-color:rgb(226 232 240 / var(--tw-divide-opacity, 1))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.whitespace-nowrap{white-space:nowrap}.rounded{border-radius:0.25rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-md{border-radius:0.375rem}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-b-2{border-bottom-width:2px}.border-b-4{border-bottom-width:4px}.border-t{border-top-width:1px}.border-amber-400\/30{border-color:rgb(251 191 36 / 0.3)}.border-catholic-gold{--tw-border-opacity:1;border-color:rgb(212 175 55 / var(--tw-border-opacity, 1))}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}.border-emerald-600{--tw-border-opacity:1;border-color:rgb(5 150 105 / var(--tw-border-opacity, 1))}.border-rose-200{--tw-border-opacity:1;border-color:rgb(254 205 211 / var(--tw-border-opacity, 1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249 / var(--tw-border-opacity, 1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240 / var(--tw-border-opacity, 1))}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225 / var(--tw-border-opacity, 1))}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85 / var(--tw-border-opacity, 1))}.border-white{--tw-border-opacity:1;border-color:rgb(255 255 255 / var(--tw-border-opacity, 1))}.border-white\/15{border-color:rgb(255 255 255 / 0.15)}.border-white\/20{border-color:rgb(255 255 255 / 0.2)}.border-amber-200{--tw-border-opacity:1;border-color:rgb(253 230 138 / var(--tw-border-opacity, 1))}.border-blue-200{--tw-border-opacity:1;border-color:rgb(191 219 254 / var(--tw-border-opacity, 1))}.border-cyan-200{--tw-border-opacity:1;border-color:rgb(165 243 252 / var(--tw-border-opacity, 1))}.border-purple-200{--tw-border-opacity:1;border-color:rgb(233 213 255 / var(--tw-border-opacity, 1))}.border-red-200{--tw-border-opacity:1;border-color:rgb(254 202 202 / var(--tw-border-opacity, 1))}.border-emerald-400\/30{border-color:rgb(52 211 153 / 0.3)}.bg-catholic-lightBg{--tw-bg-opacity:1;background-color:rgb(244 247 250 / var(--tw-bg-opacity, 1))}.bg-amber-50\/50{background-color:rgb(255 251 235 / 0.5)}.bg-amber-500\/20{background-color:rgb(245 158 11 / 0.2)}.bg-amber-600{--tw-bg-opacity:1;background-color:rgb(217 119 6 / var(--tw-bg-opacity, 1))}.bg-catholic-blue{--tw-bg-opacity:1;background-color:rgb(44 77 117 / var(--tw-bg-opacity, 1))}.bg-catholic-gold{--tw-bg-opacity:1;background-color:rgb(212 175 55 / var(--tw-bg-opacity, 1))}.bg-catholic-navy{--tw-bg-opacity:1;background-color:rgb(27 54 93 / var(--tw-bg-opacity, 1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.bg-emerald-800{--tw-bg-opacity:1;background-color:rgb(6 95 70 / var(--tw-bg-opacity, 1))}.bg-rose-50{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.bg-rose-700{--tw-bg-opacity:1;background-color:rgb(190 18 60 / var(--tw-bg-opacity, 1))}.bg-rose-800{--tw-bg-opacity:1;background-color:rgb(159 18 57 / var(--tw-bg-opacity, 1))}.bg-sky-600{--tw-bg-opacity:1;background-color:rgb(2 132 199 / var(--tw-bg-opacity, 1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.bg-slate-900\/60{background-color:rgb(15 23 42 / 0.6)}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/10{background-color:rgb(255 255 255 / 0.1)}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.bg-blue-50{--tw-bg-opacity:1;background-color:rgb(239 246 255 / var(--tw-bg-opacity, 1))}.bg-cyan-100{--tw-bg-opacity:1;background-color:rgb(207 250 254 / var(--tw-bg-opacity, 1))}.bg-purple-100{--tw-bg-opacity:1;background-color:rgb(243 232 255 / var(--tw-bg-opacity, 1))}.bg-red-50{--tw-bg-opacity:1;background-color:rgb(254 242 242 / var(--tw-bg-opacity, 1))}.bg-slate-50\/70{background-color:rgb(248 250 252 / 0.7)}.bg-emerald-500\/20{background-color:rgb(16 185 129 / 0.2)}.p-1{padding:0.25rem}.p-1\.5{padding:0.375rem}.p-2{padding:0.5rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.py-4{padding-top:1rem;padding-bottom:1rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.pt-2{padding-top:0.5rem}.text-left{text-align:left}.text-center{text-align:center}.text-2xl{font-size:1.5rem;line-height:2rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-semibold{font-weight:600}.font-medium{font-weight:500}.uppercase{text-transform:uppercase}.leading-none{line-height:1}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-0.025em}.tracking-wider{letter-spacing:0.05em}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.text-amber-100{--tw-text-opacity:1;color:rgb(254 243 199 / var(--tw-text-opacity, 1))}.text-amber-200{--tw-text-opacity:1;color:rgb(253 230 138 / var(--tw-text-opacity, 1))}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77 / var(--tw-text-opacity, 1))}.text-amber-600{--tw-text-opacity:1;color:rgb(217 119 6 / var(--tw-text-opacity, 1))}.text-blue-600{--tw-text-opacity:1;color:rgb(37 99 235 / var(--tw-text-opacity, 1))}.text-catholic-gold{--tw-text-opacity:1;color:rgb(212 175 55 / var(--tw-text-opacity, 1))}.text-catholic-navy{--tw-text-opacity:1;color:rgb(27 54 93 / var(--tw-text-opacity, 1))}.text-emerald-100{--tw-text-opacity:1;color:rgb(209 250 229 / var(--tw-text-opacity, 1))}.text-emerald-200{--tw-text-opacity:1;color:rgb(167 243 208 / var(--tw-text-opacity, 1))}.text-emerald-600{--tw-text-opacity:1;color:rgb(5 150 105 / var(--tw-text-opacity, 1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.text-emerald-800{--tw-text-opacity:1;color:rgb(6 95 70 / var(--tw-text-opacity, 1))}.text-emerald-900{--tw-text-opacity:1;color:rgb(6 78 59 / var(--tw-text-opacity, 1))}.text-indigo-600{--tw-text-opacity:1;color:rgb(79 70 229 / var(--tw-text-opacity, 1))}.text-purple-600{--tw-text-opacity:1;color:rgb(147 51 234 / var(--tw-text-opacity, 1))}.text-red-600{--tw-text-opacity:1;color:rgb(220 38 38 / var(--tw-text-opacity, 1))}.text-rose-200{--tw-text-opacity:1;color:rgb(254 205 211 / var(--tw-text-opacity, 1))}.text-rose-600{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}.text-rose-800{--tw-text-opacity:1;color:rgb(159 18 57 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-teal-600{--tw-text-opacity:1;color:rgb(13 148 136 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-cyan-800{--tw-text-opacity:1;color:rgb(21 94 117 / var(--tw-text-opacity, 1))}.text-purple-800{--tw-text-opacity:1;color:rgb(107 33 168 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183 / var(--tw-text-opacity, 1))}.text-emerald-400{--tw-text-opacity:1;color:rgb(52 211 153 / var(--tw-text-opacity, 1))}.shadow{--tw-shadow:0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color), 0 1px 2px -1px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.outline-none{outline:2px solid transparent;outline-offset:2px}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-colors{transition-property:color, background-color, border-color, fill, stroke, -webkit-text-decoration-color;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, -webkit-text-decoration-color;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.file\:mr-3::file-selector-button{margin-right:0.75rem}.file\:rounded-lg::file-selector-button{border-radius:0.5rem}.file\:border-0::file-selector-button{border-width:0px}.file\:bg-catholic-navy::file-selector-button{--tw-bg-opacity:1;background-color:rgb(27 54 93 / var(--tw-bg-opacity, 1))}.file\:px-3::file-selector-button{padding-left:0.75rem;padding-right:0.75rem}.file\:py-2::file-selector-button{padding-top:0.5rem;padding-bottom:0.5rem}.file\:text-xs::file-selector-button{font-size:0.75rem;line-height:1rem}.file\:font-semibold::file-selector-button{font-weight:600}.file\:text-white::file-selector-button{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.hover\:bg-amber-700:hover{--tw-bg-opacity:1;background-color:rgb(180 83 9 / var(--tw-bg-opacity, 1))}.hover\:bg-catholic-blue:hover{--tw-bg-opacity:1;background-color:rgb(44 77 117 / var(--tw-bg-opacity, 1))}.hover\:bg-catholic-goldHover:hover{--tw-bg-opacity:1;background-color:rgb(181 146 38 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-50:hover{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-700:hover{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.hover\:bg-red-50:hover{--tw-bg-opacity:1;background-color:rgb(254 242 242 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-800:hover{--tw-bg-opacity:1;background-color:rgb(159 18 57 / var(--tw-bg-opacity, 1))}.hover\:bg-sky-700:hover{--tw-bg-opacity:1;background-color:rgb(3 105 161 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-100:hover{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-700:hover{--tw-bg-opacity:1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.hover\:bg-white\/20:hover{background-color:rgb(255 255 255 / 0.2)}.hover\:bg-amber-100:hover{--tw-bg-opacity:1;background-color:rgb(254 243 199 / var(--tw-bg-opacity, 1))}.hover\:bg-blue-100:hover{--tw-bg-opacity:1;background-color:rgb(219 234 254 / var(--tw-bg-opacity, 1))}.hover\:bg-red-100:hover{--tw-bg-opacity:1;background-color:rgb(254 226 226 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-100\/80:hover{background-color:rgb(241 245 249 / 0.8)}.hover\:text-catholic-navy:hover{--tw-text-opacity:1;color:rgb(27 54 93 / var(--tw-text-opacity, 1))}.hover\:text-slate-800:hover{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.hover\:underline:hover{-webkit-text-decoration-line:underline;text-decoration-line:underline}.hover\:file\:bg-catholic-blue::file-selector-button:hover{--tw-bg-opacity:1;background-color:rgb(44 77 117 / var(--tw-bg-opacity, 1))}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.focus\:ring-catholic-navy:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(27 54 93 / var(--tw-ring-opacity, 1))}.focus\:ring-emerald-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(16 185 129 / var(--tw-ring-opacity, 1))}@media (min-width: 640px){.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.sm\:gap-2{gap:0.5rem}.sm\:p-4{padding:1rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:py-4{padding-top:1rem;padding-bottom:1rem}.sm\:py-6{padding-top:1.5rem;padding-bottom:1.5rem}.sm\:text-2xl{font-size:1.5rem;line-height:2rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}}@media (min-width: 1024px){.lg\:w-auto{width:auto}.lg\:grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.lg\:flex-row{flex-direction:row}.lg\:justify-end{justify-content:flex-end}.lg\:px-8{padding-left:2rem;padding-right:2rem}}@media (min-width: 1280px){.xl\:grid-cols-7{grid-template-columns:repeat(7, minmax(0, 1fr))}}</style></head>
+</head>
 <body class="bg-catholic-lightBg min-h-screen flex flex-col text-slate-800">
 
     <!-- BANNER DE INSTALAÇÃO RÁPIDA -->
@@ -970,7 +156,9 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                     <div>
                         <h1 class="text-lg sm:text-2xl font-bold tracking-tight flex flex-wrap items-center gap-2">
                             <span>Agenda PASCOM</span>
-                            <span id="syncBadge" class="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center gap-1"><i class="fa-solid fa-cloud-check text-emerald-400"></i> Nuvem Ativa</span>
+                            <span id="syncBadge" class="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30 flex items-center gap-1">
+                                <i class="fa-solid fa-mobile-screen text-amber-300"></i> Local
+                            </span>
                         </h1>
                     </div>
                 </div>
@@ -1002,7 +190,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                     <button type="button" onclick="toggleExportMenu()" class="px-3 py-2 bg-white/10 hover:bg-white/20 text-white font-semibold text-xs rounded-lg shadow flex items-center gap-1.5 transition-all border border-white/20">
                         <i class="fa-solid fa-ellipsis-vertical"></i> Mais
                     </button>
-                    <div id="exportDropdown" class="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-slate-200 z-50 py-1.5 text-slate-700 text-xs hidden">
+                    <div id="exportDropdown" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-slate-200 z-50 py-1.5 text-slate-700 text-xs">
                         <button type="button" onclick="exportCSV()" class="w-full text-left px-4 py-2.5 hover:bg-slate-100 flex items-center gap-2">
                             <i class="fa-solid fa-file-excel text-emerald-600 w-4"></i> Exportar Excel (.csv)
                         </button>
@@ -1094,7 +282,9 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
                 <div>
                     <label for="filterCategory" class="block text-[11px] font-semibold text-slate-600 mb-1">Categoria</label>
-                    <select id="filterCategory" onchange="render()" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-catholic-navy outline-none"><option value="all">Todas Categorias</option><option value="Liturgia">Liturgia</option><option value="PASCOM">PASCOM</option><option value="Arquidiocese">Arquidiocese</option><option value="Catequese">Catequese</option><option value="ECC / Família">ECC / Família</option><option value="RCC">RCC</option><option value="CNBB">CNBB</option></select>
+                    <select id="filterCategory" onchange="render()" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-catholic-navy outline-none">
+                        <option value="all">Todas Categorias</option>
+                    </select>
                 </div>
 
                 <div>
@@ -1116,195 +306,12 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
         <!-- CONTADOR DE EVENTOS -->
         <div class="flex flex-wrap justify-between items-center gap-2 text-xs font-semibold text-slate-600 px-1">
-            <span id="eventCountBadge">4 eventos encontrados</span>
+            <span id="eventCountBadge">0 eventos encontrados</span>
             <span id="completedCountBadge" class="text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">0 concluídos</span>
         </div>
 
         <!-- LISTA DE EVENTOS -->
-        <div id="eventsContainer">
-                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-                    <div class="overflow-x-auto table-scroll-container">
-                        <table class="min-w-full divide-y divide-slate-200 text-xs sm:text-sm">
-                            <thead class="bg-catholic-navy text-white">
-                                <tr>
-                                    <th class="px-3 py-3 text-center font-bold w-12" title="Marcar como concluído">Status</th>
-                                    <th class="px-3 py-3 text-left font-bold w-28">Data</th>
-                                    <th class="px-3 py-3 text-left font-bold min-w-[200px]">Evento</th>
-                                    <th class="px-3 py-3 text-left font-bold w-32">Categoria</th>
-                                    <th class="px-3 py-3 text-left font-bold w-40">Local</th>
-                                    <th class="px-3 py-3 text-left font-bold w-20">Hora</th>
-                                    <th class="px-3 py-3 text-left font-bold w-40">Tarefa</th>
-                                    <th class="px-3 py-3 text-left font-bold w-44">Responsável</th>
-                                    <th class="px-3 py-3 text-center font-bold w-36">Ações</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-200 bg-white">
-            
-                    <tr class="bg-white hover:bg-slate-100/80 transition-colors">
-                        <td class="px-3 py-3 text-center">
-                            <input type="checkbox" onchange="toggleEventCompleted(101)" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer" title="Marcar evento como concluído">
-                        </td>
-                        <td class="px-3 py-3 font-bold text-catholic-navy whitespace-nowrap">
-                            24/01/2027
-                        </td>
-                        <td class="px-3 py-3">
-                            <div class="font-bold text-slate-800">Dia Mundial da Comunicação / Domingo da Palavra</div>
-                            <div class="text-xs text-slate-500 mt-0.5">Missa de envio e divulgação dos subsídios.</div>
-                        </td>
-                        <td class="px-3 py-3 whitespace-nowrap">
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-100 text-cyan-800 border border-cyan-200">
-                                PASCOM
-                            </span>
-                        </td>
-                        <td class="px-3 py-3 text-slate-600">Igreja Matriz</td>
-                        <td class="px-3 py-3 font-medium text-slate-700 whitespace-nowrap">
-                            <i class="fa-regular fa-clock text-slate-400 mr-1"></i>19:00
-                        </td>
-                        <td class="px-3 py-3 text-slate-700 font-medium">Cobertura Fotográfica e Redes</td>
-                        <td class="px-3 py-3 text-slate-700 font-medium">Equipe PASCOM</td>
-                        <td class="px-3 py-3 text-center whitespace-nowrap">
-                            <div class="inline-flex items-center gap-1">
-                                <button type="button" onclick="openNotificationModal(101)" title="Alerta na tela do dispositivo" class="p-1.5 rounded-md bg-amber-50 text-amber-600 hover:bg-amber-100 border border-amber-200">
-                                    <i class="fa-solid fa-bell"></i>
-                                </button>
-                                <button type="button" onclick="exportSingleICS(101)" title="Adicionar ao calendário (.ics)" class="p-1.5 rounded-md bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-200">
-                                    <i class="fa-solid fa-calendar-plus"></i>
-                                </button>
-                                <button type="button" onclick="openModal(101)" title="Editar Evento" class="p-1.5 rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300">
-                                    <i class="fa-solid fa-pen-to-square"></i>
-                                </button>
-                                <button type="button" onclick="askDeleteSingleEvent(101)" title="Excluir Evento" class="p-1.5 rounded-md bg-red-50 text-red-600 hover:bg-red-100 border border-red-200">
-                                    <i class="fa-solid fa-trash-can"></i>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-                
-                    <tr class="bg-slate-50/70 hover:bg-slate-100/80 transition-colors">
-                        <td class="px-3 py-3 text-center">
-                            <input type="checkbox" onchange="toggleEventCompleted(102)" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer" title="Marcar evento como concluído">
-                        </td>
-                        <td class="px-3 py-3 font-bold text-catholic-navy whitespace-nowrap">
-                            10/02/2027
-                        </td>
-                        <td class="px-3 py-3">
-                            <div class="font-bold text-slate-800">Quarta-feira de Cinzas (Abertura CF 2027)</div>
-                            <div class="text-xs text-slate-500 mt-0.5">Início da Quaresma e Campanha da Fraternidade.</div>
-                        </td>
-                        <td class="px-3 py-3 whitespace-nowrap">
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-purple-100 text-purple-800 border border-purple-200">
-                                Liturgia
-                            </span>
-                        </td>
-                        <td class="px-3 py-3 text-slate-600">Matriz e Comunidades</td>
-                        <td class="px-3 py-3 font-medium text-slate-700 whitespace-nowrap">
-                            <i class="fa-regular fa-clock text-slate-400 mr-1"></i>19:30
-                        </td>
-                        <td class="px-3 py-3 text-slate-700 font-medium">Transmissão ao Vivo e Fotos</td>
-                        <td class="px-3 py-3 text-slate-700 font-medium">Coordenação PASCOM</td>
-                        <td class="px-3 py-3 text-center whitespace-nowrap">
-                            <div class="inline-flex items-center gap-1">
-                                <button type="button" onclick="openNotificationModal(102)" title="Alerta na tela do dispositivo" class="p-1.5 rounded-md bg-amber-50 text-amber-600 hover:bg-amber-100 border border-amber-200">
-                                    <i class="fa-solid fa-bell"></i>
-                                </button>
-                                <button type="button" onclick="exportSingleICS(102)" title="Adicionar ao calendário (.ics)" class="p-1.5 rounded-md bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-200">
-                                    <i class="fa-solid fa-calendar-plus"></i>
-                                </button>
-                                <button type="button" onclick="openModal(102)" title="Editar Evento" class="p-1.5 rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300">
-                                    <i class="fa-solid fa-pen-to-square"></i>
-                                </button>
-                                <button type="button" onclick="askDeleteSingleEvent(102)" title="Excluir Evento" class="p-1.5 rounded-md bg-red-50 text-red-600 hover:bg-red-100 border border-red-200">
-                                    <i class="fa-solid fa-trash-can"></i>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-                
-                    <tr class="bg-white hover:bg-slate-100/80 transition-colors">
-                        <td class="px-3 py-3 text-center">
-                            <input type="checkbox" onchange="toggleEventCompleted(103)" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer" title="Marcar evento como concluído">
-                        </td>
-                        <td class="px-3 py-3 font-bold text-catholic-navy whitespace-nowrap">
-                            28/03/2027
-                        </td>
-                        <td class="px-3 py-3">
-                            <div class="font-bold text-slate-800">Domingo de Páscoa - Ressurreição do Senhor</div>
-                            <div class="text-xs text-slate-500 mt-0.5">Celebração Solene da Páscoa.</div>
-                        </td>
-                        <td class="px-3 py-3 whitespace-nowrap">
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-purple-100 text-purple-800 border border-purple-200">
-                                Liturgia
-                            </span>
-                        </td>
-                        <td class="px-3 py-3 text-slate-600">Igreja Matriz</td>
-                        <td class="px-3 py-3 font-medium text-slate-700 whitespace-nowrap">
-                            <i class="fa-regular fa-clock text-slate-400 mr-1"></i>09:00
-                        </td>
-                        <td class="px-3 py-3 text-slate-700 font-medium">Transmissão, Foto e Reels</td>
-                        <td class="px-3 py-3 text-slate-700 font-medium">Equipe Geral PASCOM</td>
-                        <td class="px-3 py-3 text-center whitespace-nowrap">
-                            <div class="inline-flex items-center gap-1">
-                                <button type="button" onclick="openNotificationModal(103)" title="Alerta na tela do dispositivo" class="p-1.5 rounded-md bg-amber-50 text-amber-600 hover:bg-amber-100 border border-amber-200">
-                                    <i class="fa-solid fa-bell"></i>
-                                </button>
-                                <button type="button" onclick="exportSingleICS(103)" title="Adicionar ao calendário (.ics)" class="p-1.5 rounded-md bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-200">
-                                    <i class="fa-solid fa-calendar-plus"></i>
-                                </button>
-                                <button type="button" onclick="openModal(103)" title="Editar Evento" class="p-1.5 rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300">
-                                    <i class="fa-solid fa-pen-to-square"></i>
-                                </button>
-                                <button type="button" onclick="askDeleteSingleEvent(103)" title="Excluir Evento" class="p-1.5 rounded-md bg-red-50 text-red-600 hover:bg-red-100 border border-red-200">
-                                    <i class="fa-solid fa-trash-can"></i>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-                
-                    <tr class="bg-slate-50/70 hover:bg-slate-100/80 transition-colors">
-                        <td class="px-3 py-3 text-center">
-                            <input type="checkbox" onchange="toggleEventCompleted(104)" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer" title="Marcar evento como concluído">
-                        </td>
-                        <td class="px-3 py-3 font-bold text-catholic-navy whitespace-nowrap">
-                            16/05/2027
-                        </td>
-                        <td class="px-3 py-3">
-                            <div class="font-bold text-slate-800">58º Dia Mundial das Comunicações Sociais</div>
-                            <div class="text-xs text-slate-500 mt-0.5">Celebração especial com bênção dos comunicadores.</div>
-                        </td>
-                        <td class="px-3 py-3 whitespace-nowrap">
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-100 text-cyan-800 border border-cyan-200">
-                                PASCOM
-                            </span>
-                        </td>
-                        <td class="px-3 py-3 text-slate-600">Matriz</td>
-                        <td class="px-3 py-3 font-medium text-slate-700 whitespace-nowrap">
-                            <i class="fa-regular fa-clock text-slate-400 mr-1"></i>19:00
-                        </td>
-                        <td class="px-3 py-3 text-slate-700 font-medium">Vídeo Testemunhal e Liturgia</td>
-                        <td class="px-3 py-3 text-slate-700 font-medium">Equipe Audiovisual</td>
-                        <td class="px-3 py-3 text-center whitespace-nowrap">
-                            <div class="inline-flex items-center gap-1">
-                                <button type="button" onclick="openNotificationModal(104)" title="Alerta na tela do dispositivo" class="p-1.5 rounded-md bg-amber-50 text-amber-600 hover:bg-amber-100 border border-amber-200">
-                                    <i class="fa-solid fa-bell"></i>
-                                </button>
-                                <button type="button" onclick="exportSingleICS(104)" title="Adicionar ao calendário (.ics)" class="p-1.5 rounded-md bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-200">
-                                    <i class="fa-solid fa-calendar-plus"></i>
-                                </button>
-                                <button type="button" onclick="openModal(104)" title="Editar Evento" class="p-1.5 rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300">
-                                    <i class="fa-solid fa-pen-to-square"></i>
-                                </button>
-                                <button type="button" onclick="askDeleteSingleEvent(104)" title="Excluir Evento" class="p-1.5 rounded-md bg-red-50 text-red-600 hover:bg-red-100 border border-red-200">
-                                    <i class="fa-solid fa-trash-can"></i>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-                
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
+        <div id="eventsContainer"></div>
     </main>
 
     <!-- MODAL DE CRIAR / EDITAR EVENTO -->
@@ -1312,7 +319,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         <div class="bg-white rounded-xl shadow-2xl max-w-xl w-full overflow-hidden border border-slate-200 flex flex-col max-h-[92vh]">
             <div class="bg-catholic-navy px-5 py-3.5 text-white flex justify-between items-center border-b-2 border-catholic-gold shrink-0">
                 <h3 id="modalTitle" class="font-bold text-base sm:text-lg">Novo Evento Pastoral</h3>
-                <button type="button" onclick="closeModal()" class="text-slate-300 hover:text-white text-2xl leading-none">×</button>
+                <button type="button" onclick="closeModal()" class="text-slate-300 hover:text-white text-2xl leading-none">&times;</button>
             </div>
 
             <form onsubmit="saveEvent(event)" class="p-5 space-y-3.5 text-sm overflow-y-auto">
@@ -1320,13 +327,13 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
                 <div>
                     <label class="block font-semibold text-slate-700 mb-1">Título do Evento *</label>
-                    <input type="text" id="evTitle" required="" placeholder="Ex: Missa Solene do Padroeiro" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-catholic-navy outline-none">
+                    <input type="text" id="evTitle" required placeholder="Ex: Missa Solene do Padroeiro" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-catholic-navy outline-none">
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                         <label class="block font-semibold text-slate-700 mb-1">Data *</label>
-                        <input type="date" id="evDate" required="" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-catholic-navy outline-none">
+                        <input type="date" id="evDate" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-catholic-navy outline-none">
                     </div>
                     <div>
                         <label class="block font-semibold text-slate-700 mb-1">Hora</label>
@@ -1396,11 +403,11 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         <div class="bg-white rounded-xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 flex flex-col max-h-[90vh]">
             <div class="bg-catholic-navy px-5 py-3.5 text-white flex justify-between items-center border-b-2 border-catholic-gold">
                 <h3 class="font-bold text-base"><i class="fa-solid fa-users mr-2 text-catholic-gold"></i>Equipe PASCOM</h3>
-                <button type="button" onclick="closeParticipantsModal()" class="text-slate-300 hover:text-white text-2xl leading-none">×</button>
+                <button type="button" onclick="closeParticipantsModal()" class="text-slate-300 hover:text-white text-2xl leading-none">&times;</button>
             </div>
             <div class="p-5 space-y-4 overflow-y-auto text-sm">
                 <form onsubmit="addParticipant(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-slate-50 p-3 rounded-lg border border-slate-200">
-                    <input type="text" id="newPartName" required="" placeholder="Nome *" class="px-2.5 py-2 border border-slate-300 rounded-lg text-xs">
+                    <input type="text" id="newPartName" required placeholder="Nome *" class="px-2.5 py-2 border border-slate-300 rounded-lg text-xs">
                     <input type="text" id="newPartRole" placeholder="Função (Ex: Foto)" class="px-2.5 py-2 border border-slate-300 rounded-lg text-xs">
                     <div class="flex gap-1.5">
                         <input type="text" id="newPartPhone" placeholder="WhatsApp" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs">
@@ -1417,7 +424,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         <div class="bg-white rounded-xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200">
             <div class="bg-catholic-navy px-5 py-3.5 text-white flex justify-between items-center border-b-2 border-catholic-gold">
                 <h3 class="font-bold text-base"><i class="fa-solid fa-file-import mr-2 text-catholic-gold"></i>Importar Planilha ou Backup</h3>
-                <button type="button" onclick="closeImportModal()" class="text-slate-300 hover:text-white text-2xl leading-none">×</button>
+                <button type="button" onclick="closeImportModal()" class="text-slate-300 hover:text-white text-2xl leading-none">&times;</button>
             </div>
             <div class="p-5 space-y-4 text-sm">
                 <p class="text-xs text-slate-600">Selecione um arquivo Excel (<code>.xlsx</code>, <code>.xls</code>), <code>.csv</code> ou backup <code>.json</code> contendo as colunas <strong>Data</strong> e <strong>Evento</strong>.</p>
@@ -1438,7 +445,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         <div class="bg-white rounded-xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 flex flex-col max-h-[90vh]">
             <div class="bg-rose-800 px-5 py-3.5 text-white flex justify-between items-center">
                 <h3 class="font-bold text-base"><i class="fa-solid fa-check-double mr-2"></i>Limpar Eventos Concluídos</h3>
-                <button type="button" onclick="closeDeleteCompletedModal()" class="text-rose-200 hover:text-white text-2xl leading-none">×</button>
+                <button type="button" onclick="closeDeleteCompletedModal()" class="text-rose-200 hover:text-white text-2xl leading-none">&times;</button>
             </div>
             <div class="p-5 space-y-3 text-xs overflow-y-auto">
                 <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
@@ -1472,7 +479,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         <div class="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
             <div class="bg-amber-600 px-5 py-3.5 text-white flex justify-between items-center">
                 <h3 class="font-bold text-base"><i class="fa-solid fa-bell mr-2"></i>Alerta do Evento</h3>
-                <button type="button" onclick="closeNotificationModal()" class="text-amber-100 hover:text-white text-2xl leading-none">×</button>
+                <button type="button" onclick="closeNotificationModal()" class="text-amber-100 hover:text-white text-2xl leading-none">&times;</button>
             </div>
             <div class="p-5 space-y-3 text-xs">
                 <p id="notifEventTitle" class="font-bold text-sm text-slate-800"></p>
@@ -1933,21 +940,109 @@ self.addEventListener('notificationclick', (event) => {
                 };
                 markOpApplied(payload.opId);
 
+                let publishedOk = false;
+
+                // 1) Publica no canal de operações ntfy.sh
                 try {
                     const res = await fetch(`https://ntfy.sh/${NTFY_TOPIC}`, {
                         method: 'POST',
                         body: JSON.stringify(payload)
                     });
                     if (res && res.ok) {
-                        window.__cloudActive = true;
-                        updateConnectionStatusUI(true, 'Nuvem Ativa');
-                        return true;
+                        publishedOk = true;
                     }
                 } catch (e) {}
+
+                // 2) Publica também snapshot completo mesclável via ntfy em tópico de estado (evita perda em cache mobile)
+                try {
+                    const currentEvents = window.getLocalEventsList ? window.getLocalEventsList() : [];
+                    const currentParts = window.getLocalParticipantsList ? window.getLocalParticipantsList() : [];
+                    const snapshotPayload = {
+                        kind: 'SNAPSHOT_STATE',
+                        opId: `snap_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                        ts: Date.now(),
+                        events: currentEvents,
+                        participants: currentParts,
+                        deletedIds: Array.from(getDeletedIds()).slice(-300)
+                    };
+                    const snapRes = await fetch(`https://ntfy.sh/${NTFY_TOPIC}-snapshot`, {
+                        method: 'POST',
+                        body: JSON.stringify(snapshotPayload)
+                    });
+                    if (snapRes && snapRes.ok) {
+                        publishedOk = true;
+                    }
+                } catch (e) {}
+
+                if (publishedOk) {
+                    window.__cloudActive = true;
+                    updateConnectionStatusUI(true, 'Nuvem Ativa');
+                    return true;
+                }
 
                 window.__cloudActive = false;
                 updateConnectionStatusUI(false);
                 return false;
+            };
+
+            const mergeRemoteSnapshot = (snap) => {
+                if (!snap || !Array.isArray(snap.events)) return false;
+
+                if (Array.isArray(snap.deletedIds)) {
+                    snap.deletedIds.forEach(id => registerDeletedId(id));
+                }
+                const deletedSet = getDeletedIds();
+
+                const localEvs = [...(window.getLocalEventsList ? window.getLocalEventsList() : [])];
+                const mergedMap = new Map();
+
+                localEvs.forEach(ev => {
+                    if (ev && ev.id !== undefined && !deletedSet.has(String(ev.id))) {
+                        mergedMap.set(String(ev.id), ev);
+                    }
+                });
+
+                snap.events.forEach(remEv => {
+                    if (!remEv || remEv.id === undefined) return;
+                    const key = String(remEv.id);
+                    if (deletedSet.has(key)) return;
+
+                    const existing = mergedMap.get(key);
+                    if (!existing) {
+                        mergedMap.set(key, remEv);
+                    } else {
+                        const localTs = Number(existing.updatedAt || 0);
+                        const remoteTs = Number(remEv.updatedAt || snap.ts || 0);
+                        if (remoteTs >= localTs) {
+                            mergedMap.set(key, remEv);
+                        }
+                    }
+                });
+
+                const mergedEvents = Array.from(mergedMap.values());
+                const beforeJson = JSON.stringify(localEvs);
+                const afterJson = JSON.stringify(mergedEvents);
+
+                let changed = false;
+                if (beforeJson !== afterJson && window.applyCloudEvents) {
+                    window.applyCloudEvents(mergedEvents);
+                    changed = true;
+                }
+
+                if (Array.isArray(snap.participants) && window.applyCloudParticipants) {
+                    const localParts = [...(window.getLocalParticipantsList ? window.getLocalParticipantsList() : [])];
+                    const partMap = new Map();
+                    [...localParts, ...snap.participants].forEach(p => {
+                        if (p && p.id !== undefined) partMap.set(String(p.id), p);
+                    });
+                    const mergedParts = Array.from(partMap.values());
+                    if (JSON.stringify(localParts) !== JSON.stringify(mergedParts)) {
+                        window.applyCloudParticipants(mergedParts);
+                        changed = true;
+                    }
+                }
+
+                return changed;
             };
 
             const pullOperationsFromCloud = async () => {
@@ -1957,10 +1052,38 @@ self.addEventListener('notificationclick', (event) => {
                     return false;
                 }
 
+                let pulledOk = false;
+
+                // Lê snapshot mais recente (muito mais confiável em navegadores de celular)
                 try {
-                    const res = await fetch(`https://ntfy.sh/${NTFY_TOPIC}/json?poll=1&since=all&_=${Date.now()}`, {
+                    const snapRes = await fetch(`https://ntfy.sh/${NTFY_TOPIC}-snapshot/json?since=all&_=${Date.now()}`, {
                         method: 'GET',
-                        cache: 'no-store'
+                        cache: 'reload'
+                    });
+                    if (snapRes && snapRes.ok) {
+                        const rawSnapText = await snapRes.text();
+                        const snapLines = rawSnapText.trim().split('\n').filter(Boolean);
+                        for (let i = snapLines.length - 1; i >= 0; i--) {
+                            try {
+                                const env = JSON.parse(snapLines[i]);
+                                if (env && env.message && env.message.startsWith('{')) {
+                                    const snapObj = JSON.parse(env.message);
+                                    if (snapObj && snapObj.kind === 'SNAPSHOT_STATE') {
+                                        mergeRemoteSnapshot(snapObj);
+                                        pulledOk = true;
+                                        break;
+                                    }
+                                }
+                            } catch (e) {}
+                        }
+                    }
+                } catch (e) {}
+
+                // Lê também operações incrementais recentes
+                try {
+                    const res = await fetch(`https://ntfy.sh/${NTFY_TOPIC}/json?since=all&_=${Date.now()}`, {
+                        method: 'GET',
+                        cache: 'reload'
                     });
                     if (res && res.ok) {
                         const rawText = await res.text();
@@ -1974,11 +1097,15 @@ self.addEventListener('notificationclick', (event) => {
                                 }
                             } catch (e) {}
                         }
-                        window.__cloudActive = true;
-                        updateConnectionStatusUI(true, 'Nuvem Ativa');
-                        return true;
+                        pulledOk = true;
                     }
                 } catch (e) {}
+
+                if (pulledOk) {
+                    window.__cloudActive = true;
+                    updateConnectionStatusUI(true, 'Nuvem Ativa');
+                    return true;
+                }
 
                 window.__cloudActive = false;
                 updateConnectionStatusUI(false);
@@ -2025,11 +1152,13 @@ self.addEventListener('notificationclick', (event) => {
                 for (const ev of localEvs) {
                     if (!ev.updatedAt) ev.updatedAt = Date.now();
                 }
-                const lastEv = localEvs[localEvs.length - 1];
-                if (lastEv) {
-                    await publishOp({ kind: 'UPSERT_EVENT', event: lastEv });
-                }
-                if (!okPull) {
+                const okPush = await publishOp({
+                    kind: 'SNAPSHOT_STATE',
+                    events: localEvs,
+                    participants: window.getLocalParticipantsList ? window.getLocalParticipantsList() : [],
+                    deletedIds: Array.from(getDeletedIds()).slice(-300)
+                });
+                if (!okPull && !okPush) {
                     throw new Error("Não foi possível conectar ao servidor compartilhado.");
                 }
             };
@@ -2125,8 +1254,8 @@ self.addEventListener('notificationclick', (event) => {
         let icon512 = '';
 
         /**
-         * Gera ícone PNG em memória via Canvas com o símbolo visual original da PASCOM
-         * (fundo azul-marinho #1B365D, aro dourado #D4AF37 e megafone com ondas sonoras).
+         * Gera ícone PNG em memória via Canvas com quadrado azul (#1B365D),
+         * círculo preenchido todo em amarelo (#FACC15), com a cruz e a palavra PASCOM em azul (#1B365D).
          */
         function generateAppIconDataUrl(size) {
             try {
@@ -2135,68 +1264,43 @@ self.addEventListener('notificationclick', (event) => {
                 canvas.height = size;
                 const ctx = canvas.getContext('2d');
 
-                // Fundo azul-marinho com cantos arredondados
-                const radius = size * 0.22;
-                ctx.fillStyle = '#1B365D';
+                const navyBlue = '#1B365D';
+                const solidYellow = '#FACC15';
+
+                // Quadrado azul-marinho
+                ctx.fillStyle = navyBlue;
+                ctx.fillRect(0, 0, size, size);
+
+                // Círculo preenchido todo em amarelo
+                const centerX = size / 2;
+                const centerY = size / 2;
+                const circleRadius = size * 0.42;
+
+                ctx.fillStyle = solidYellow;
                 ctx.beginPath();
-                ctx.moveTo(radius, 0);
-                ctx.lineTo(size - radius, 0);
-                ctx.quadraticCurveTo(size, 0, size, radius);
-                ctx.lineTo(size, size - radius);
-                ctx.quadraticCurveTo(size, size, size - radius, size);
-                ctx.lineTo(radius, size);
-                ctx.quadraticCurveTo(0, size, 0, size - radius);
-                ctx.lineTo(0, radius);
-                ctx.quadraticCurveTo(0, 0, radius, 0);
-                ctx.closePath();
+                ctx.arc(centerX, centerY, circleRadius, 0, Math.PI * 2);
                 ctx.fill();
 
-                // Borda interna dourada
-                const inset = size * 0.06;
-                ctx.strokeStyle = '#D4AF37';
-                ctx.lineWidth = Math.max(3, size * 0.025);
-                ctx.stroke();
+                // Cruz cristã em azul na parte superior interna do círculo
+                ctx.fillStyle = navyBlue;
+                const crossStroke = Math.max(4, size * 0.042);
+                const crossTop = size * 0.20;
+                const crossHeight = size * 0.31;
+                const crossWidth = size * 0.22;
+                const crossBarY = crossTop + crossHeight * 0.33;
 
-                // Desenho do megafone dourado centralizado
-                ctx.save();
-                ctx.translate(size * 0.46, size * 0.5);
-                ctx.fillStyle = '#D4AF37';
-                ctx.strokeStyle = '#D4AF37';
-                ctx.lineCap = 'round';
-                ctx.lineJoin = 'round';
+                // Haste vertical da cruz
+                ctx.fillRect(centerX - crossStroke / 2, crossTop, crossStroke, crossHeight);
+                // Haste horizontal da cruz
+                ctx.fillRect(centerX - crossWidth / 2, crossBarY - crossStroke / 2, crossWidth, crossStroke);
 
-                // Corpo cônico do megafone
-                ctx.beginPath();
-                ctx.moveTo(-size * 0.22, -size * 0.07);
-                ctx.lineTo(size * 0.12, -size * 0.20);
-                ctx.lineTo(size * 0.12, size * 0.20);
-                ctx.lineTo(-size * 0.22, size * 0.07);
-                ctx.closePath();
-                ctx.fill();
+                // Palavra PASCOM em azul na parte inferior interna do círculo
+                ctx.fillStyle = navyBlue;
+                ctx.font = `800 ${Math.round(size * 0.135)}px Inter, Arial, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('PASCOM', centerX, size * 0.66);
 
-                // Bocal traseiro
-                ctx.fillRect(-size * 0.27, -size * 0.06, size * 0.06, size * 0.12);
-
-                // Empunhadura (cabo)
-                ctx.beginPath();
-                ctx.moveTo(-size * 0.14, size * 0.07);
-                ctx.lineTo(-size * 0.10, size * 0.23);
-                ctx.lineTo(-size * 0.03, size * 0.21);
-                ctx.lineTo(-size * 0.07, size * 0.06);
-                ctx.closePath();
-                ctx.fill();
-
-                // Ondas sonoras douradas à direita
-                ctx.lineWidth = Math.max(3, size * 0.028);
-                ctx.beginPath();
-                ctx.arc(size * 0.14, 0, size * 0.11, -Math.PI * 0.32, Math.PI * 0.32);
-                ctx.stroke();
-
-                ctx.beginPath();
-                ctx.arc(size * 0.14, 0, size * 0.19, -Math.PI * 0.36, Math.PI * 0.36);
-                ctx.stroke();
-
-                ctx.restore();
                 return canvas.toDataURL('image/png');
             } catch (e) {
                 return '';
@@ -2450,7 +1554,7 @@ self.addEventListener('notificationclick', (event) => {
                 html += `
                     <tr class="${rowBg} hover:bg-slate-100/80 transition-colors">
                         <td class="px-3 py-3 text-center">
-                            <input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleEventCompleted(${JSON.stringify(ev.id)})" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer" title="Marcar evento como concluído">
+                            <input type="checkbox" ${isDone ? 'checked' : ''} data-action="toggle-complete" data-event-id="${escapeHtml(String(ev.id))}" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer" title="Marcar evento como concluído">
                         </td>
                         <td class="px-3 py-3 font-bold text-catholic-navy whitespace-nowrap">
                             ${formatDateBR(ev.date)}
@@ -2472,16 +1576,16 @@ self.addEventListener('notificationclick', (event) => {
                         <td class="px-3 py-3 text-slate-700 font-medium">${escapeHtml(ev.respName || '—')}</td>
                         <td class="px-3 py-3 text-center whitespace-nowrap">
                             <div class="inline-flex items-center gap-1">
-                                <button type="button" onclick="openNotificationModal(${JSON.stringify(ev.id)})" title="Alerta na tela do dispositivo" class="p-1.5 rounded-md bg-amber-50 text-amber-600 hover:bg-amber-100 border border-amber-200">
+                                <button type="button" data-action="notify" data-event-id="${escapeHtml(String(ev.id))}" title="Alerta na tela do dispositivo" class="p-1.5 rounded-md bg-amber-50 text-amber-600 hover:bg-amber-100 border border-amber-200">
                                     <i class="fa-solid fa-bell"></i>
                                 </button>
-                                <button type="button" onclick="exportSingleICS(${JSON.stringify(ev.id)})" title="Adicionar ao calendário (.ics)" class="p-1.5 rounded-md bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-200">
+                                <button type="button" data-action="ics" data-event-id="${escapeHtml(String(ev.id))}" title="Adicionar ao calendário (.ics)" class="p-1.5 rounded-md bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-200">
                                     <i class="fa-solid fa-calendar-plus"></i>
                                 </button>
-                                <button type="button" onclick="openModal(${JSON.stringify(ev.id)})" title="Editar Evento" class="p-1.5 rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300">
+                                <button type="button" data-action="edit" data-event-id="${escapeHtml(String(ev.id))}" title="Editar Evento" class="p-1.5 rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300">
                                     <i class="fa-solid fa-pen-to-square"></i>
                                 </button>
-                                <button type="button" onclick="askDeleteSingleEvent(${JSON.stringify(ev.id)})" title="Excluir Evento" class="p-1.5 rounded-md bg-red-50 text-red-600 hover:bg-red-100 border border-red-200">
+                                <button type="button" data-action="delete" data-event-id="${escapeHtml(String(ev.id))}" title="Excluir Evento" class="p-1.5 rounded-md bg-red-50 text-red-600 hover:bg-red-100 border border-red-200">
                                     <i class="fa-solid fa-trash-can"></i>
                                 </button>
                             </div>
@@ -2510,7 +1614,7 @@ self.addEventListener('notificationclick', (event) => {
                         <div>
                             <div class="flex items-center justify-between gap-2 mb-2.5">
                                 <label class="inline-flex items-center gap-2 cursor-pointer">
-                                    <input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleEventCompleted(${JSON.stringify(ev.id)})" class="w-4 h-4 rounded text-emerald-600">
+                                    <input type="checkbox" ${isDone ? 'checked' : ''} data-action="toggle-complete" data-event-id="${escapeHtml(String(ev.id))}" class="w-4 h-4 rounded text-emerald-600">
                                     <span class="font-bold text-catholic-navy text-xs bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200">
                                         <i class="fa-regular fa-calendar mr-1 text-catholic-gold"></i>${formatDateBR(ev.date)}${ev.time ? ` • ${escapeHtml(ev.time)}` : ''}
                                     </span>
@@ -2530,17 +1634,17 @@ self.addEventListener('notificationclick', (event) => {
                         </div>
 
                         <div class="flex items-center justify-between border-t border-slate-100 pt-3 text-xs">
-                            <button type="button" onclick="openNotificationModal(${JSON.stringify(ev.id)})" class="px-2.5 py-1.5 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 flex items-center gap-1 font-semibold">
+                            <button type="button" data-action="notify" data-event-id="${escapeHtml(String(ev.id))}" class="px-2.5 py-1.5 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 flex items-center gap-1 font-semibold">
                                 <i class="fa-solid fa-bell"></i> Alerta Tela
                             </button>
                             <div class="flex items-center gap-1">
-                                <button type="button" onclick="exportSingleICS(${JSON.stringify(ev.id)})" title="Calendário (.ics)" class="p-1.5 rounded-md bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-200">
+                                <button type="button" data-action="ics" data-event-id="${escapeHtml(String(ev.id))}" title="Calendário (.ics)" class="p-1.5 rounded-md bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-200">
                                     <i class="fa-solid fa-calendar-plus"></i>
                                 </button>
-                                <button type="button" onclick="openModal(${JSON.stringify(ev.id)})" title="Editar" class="p-1.5 rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300">
+                                <button type="button" data-action="edit" data-event-id="${escapeHtml(String(ev.id))}" title="Editar" class="p-1.5 rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300">
                                     <i class="fa-solid fa-pen-to-square"></i>
                                 </button>
-                                <button type="button" onclick="askDeleteSingleEvent(${JSON.stringify(ev.id)})" title="Excluir" class="p-1.5 rounded-md bg-red-50 text-red-600 hover:bg-red-100 border border-red-200">
+                                <button type="button" data-action="delete" data-event-id="${escapeHtml(String(ev.id))}" title="Excluir" class="p-1.5 rounded-md bg-red-50 text-red-600 hover:bg-red-100 border border-red-200">
                                     <i class="fa-solid fa-trash-can"></i>
                                 </button>
                             </div>
@@ -3376,6 +2480,35 @@ END:VCALENDAR`;
             syncAvailableCategories();
             render();
 
+            // Delegação segura de cliques e alterações nos eventos (funciona perfeitamente no toque do celular)
+            const eventsContainer = document.getElementById('eventsContainer');
+            if (eventsContainer) {
+                eventsContainer.addEventListener('click', (e) => {
+                    const actionEl = e.target.closest('[data-action][data-event-id]');
+                    if (!actionEl) return;
+                    const action = actionEl.getAttribute('data-action');
+                    const evId = actionEl.getAttribute('data-event-id');
+                    if (!evId) return;
+
+                    if (action === 'notify') {
+                        openNotificationModal(evId);
+                    } else if (action === 'ics') {
+                        exportSingleICS(evId);
+                    } else if (action === 'edit') {
+                        openModal(evId);
+                    } else if (action === 'delete') {
+                        askDeleteSingleEvent(evId);
+                    }
+                });
+
+                eventsContainer.addEventListener('change', (e) => {
+                    const chk = e.target.closest('input[type="checkbox"][data-action="toggle-complete"][data-event-id]');
+                    if (!chk) return;
+                    const evId = chk.getAttribute('data-event-id');
+                    if (evId) toggleEventCompleted(evId);
+                });
+            }
+
             // Se já estiver rodando como app instalado (standalone), oculta botões de instalação e força sincronização
             const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
             if (isStandalone) {
@@ -3391,5 +2524,5 @@ END:VCALENDAR`;
             }
         });
     </script>
-
-</body></html>
+</body>
+</html>
