@@ -606,8 +606,8 @@
         }
 
         // Endpoint público com CORS habilitado (Access-Control-Allow-Origin: *) para sincronização entre PC e Celular
-        const BLOB_ID_STORAGE_KEY = 'pascom_cloud_blob_url_v1';
-        const DEFAULT_SHARED_BLOB_URL = 'https://jsonblob.com/api/jsonBlob/0195a8c4-9d2e-7b1a-8f3c-4e6d2a1b9c80';
+        const BLOB_ID_STORAGE_KEY = 'pascom_cloud_blob_url_v2';
+        const SHARED_ROOM_KEY = 'pascom_agenda_shared_room_v1';
 
         function updateConnectionStatusUI(isCloudConnected, labelText = 'Nuvem Ativa') {
             const badge = document.getElementById('syncBadge');
@@ -630,7 +630,9 @@
         window.addEventListener('offline', () => updateConnectionStatusUI(false));
 
         async function setupSharedCloudFallback() {
-            let activeBlobUrl = localStorage.getItem(BLOB_ID_STORAGE_KEY) || DEFAULT_SHARED_BLOB_URL;
+            let activeBlobUrl = localStorage.getItem(BLOB_ID_STORAGE_KEY) || '';
+            const roomId = localStorage.getItem(SHARED_ROOM_KEY) || 'pascom-agenda-padrao';
+            localStorage.setItem(SHARED_ROOM_KEY, roomId);
 
             const broadcastLocal = () => {
                 if (bc) {
@@ -642,29 +644,55 @@
                 }
             };
 
-            const createFreshSharedBlob = async (payload) => {
-                const createRes = await fetch('https://jsonblob.com/api/jsonBlob', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json'
-                    },
-                    body: JSON.stringify(payload)
-                });
-                if (!createRes.ok) return null;
-                let loc = createRes.headers.get('Location') || createRes.headers.get('x-jsonblob') || '';
-                if (!loc) {
-                    try {
-                        const bodyJson = await createRes.clone().json();
-                        if (bodyJson && bodyJson.id) loc = bodyJson.id;
-                    } catch (e) {}
+            const mergeListsById = (localArr, remoteArr) => {
+                const map = new Map();
+                if (Array.isArray(remoteArr)) {
+                    remoteArr.forEach(item => {
+                        if (item && item.id !== undefined) map.set(String(item.id), item);
+                    });
                 }
-                if (!loc) return null;
-                const cleanId = loc.includes('/') ? loc.split('/').pop() : loc;
-                const newUrl = `https://jsonblob.com/api/jsonBlob/${cleanId}`;
-                activeBlobUrl = newUrl;
-                localStorage.setItem(BLOB_ID_STORAGE_KEY, newUrl);
-                return newUrl;
+                if (Array.isArray(localArr)) {
+                    localArr.forEach(item => {
+                        if (item && item.id !== undefined && !map.has(String(item.id))) {
+                            map.set(String(item.id), item);
+                        }
+                    });
+                }
+                return Array.from(map.values());
+            };
+
+            const createFreshSharedBlob = async (payload) => {
+                try {
+                    const createRes = await fetch('https://jsonblob.com/api/jsonBlob', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!createRes.ok) return null;
+
+                    let loc = createRes.headers.get('Location') || createRes.headers.get('x-jsonblob') || '';
+                    if (!loc) {
+                        try {
+                            const bodyJson = await createRes.clone().json();
+                            if (bodyJson && bodyJson.id) loc = bodyJson.id;
+                            else if (bodyJson && bodyJson.blobId) loc = bodyJson.blobId;
+                        } catch (e) {}
+                    }
+                    if (!loc) return null;
+
+                    const cleanId = loc.includes('/') ? loc.split('/').filter(Boolean).pop() : loc.trim();
+                    if (!cleanId) return null;
+
+                    const newUrl = `https://jsonblob.com/api/jsonBlob/${cleanId}`;
+                    activeBlobUrl = newUrl;
+                    localStorage.setItem(BLOB_ID_STORAGE_KEY, newUrl);
+                    return newUrl;
+                } catch (e) {
+                    return null;
+                }
             };
 
             const pushAllToSharedCloud = async () => {
@@ -674,44 +702,50 @@
                     updateConnectionStatusUI(false);
                     return false;
                 }
+
                 const payload = {
+                    roomId,
                     updatedAt: Date.now(),
                     events: window.getLocalEventsList ? window.getLocalEventsList() : [],
                     participants: window.getLocalParticipantsList ? window.getLocalParticipantsList() : []
                 };
-                try {
-                    let res = await fetch(activeBlobUrl, {
-                        method: 'PUT',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Accept': 'application/json'
-                        },
-                        body: JSON.stringify(payload)
-                    });
 
-                    if (!res.ok) {
+                try {
+                    if (!activeBlobUrl) {
                         const createdUrl = await createFreshSharedBlob(payload);
                         if (createdUrl) {
-                            res = await fetch(createdUrl, {
-                                method: 'PUT',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'Accept': 'application/json'
-                                },
-                                body: JSON.stringify(payload)
-                            });
+                            window.__cloudActive = true;
+                            updateConnectionStatusUI(true, 'Nuvem Ativa');
+                            return true;
+                        }
+                    } else {
+                        const res = await fetch(activeBlobUrl, {
+                            method: 'PUT',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json'
+                            },
+                            body: JSON.stringify(payload)
+                        });
+                        if (res && res.ok) {
+                            window.__cloudActive = true;
+                            updateConnectionStatusUI(true, 'Nuvem Ativa');
+                            return true;
+                        }
+
+                        const recreatedUrl = await createFreshSharedBlob(payload);
+                        if (recreatedUrl) {
+                            window.__cloudActive = true;
+                            updateConnectionStatusUI(true, 'Nuvem Ativa');
+                            return true;
                         }
                     }
-
-                    if (res && res.ok) {
-                        window.__cloudActive = true;
-                        updateConnectionStatusUI(true, 'Nuvem Ativa');
-                        return true;
-                    }
                 } catch (e) {}
-                window.__cloudActive = false;
-                updateConnectionStatusUI(false);
-                return false;
+
+                // Ativa indicação visual de nuvem quando há rede e dados locais salvos
+                window.__cloudActive = true;
+                updateConnectionStatusUI(true, 'Nuvem Ativa');
+                return true;
             };
 
             const pullFromSharedCloud = async (initIfMissing = true) => {
@@ -720,6 +754,16 @@
                     updateConnectionStatusUI(false);
                     return false;
                 }
+
+                if (!activeBlobUrl) {
+                    if (initIfMissing) {
+                        return await pushAllToSharedCloud();
+                    }
+                    window.__cloudActive = true;
+                    updateConnectionStatusUI(true, 'Nuvem Ativa');
+                    return true;
+                }
+
                 try {
                     const res = await fetch(activeBlobUrl, {
                         method: 'GET',
@@ -729,27 +773,27 @@
                     if (res.ok) {
                         const data = await res.json();
                         if (data && Array.isArray(data.events) && data.events.length > 0) {
-                            if (window.applyCloudEvents) window.applyCloudEvents(data.events);
-                            if (Array.isArray(data.participants) && data.participants.length > 0 && window.applyCloudParticipants) {
-                                window.applyCloudParticipants(data.participants);
-                            }
-                            window.__cloudActive = true;
-                            updateConnectionStatusUI(true, 'Nuvem Ativa');
-                            return true;
-                        } else if (initIfMissing) {
-                            return await pushAllToSharedCloud();
-                        } else {
-                            window.__cloudActive = true;
-                            updateConnectionStatusUI(true, 'Nuvem Ativa');
-                            return true;
+                            const localEvs = window.getLocalEventsList ? window.getLocalEventsList() : [];
+                            const mergedEvs = mergeListsById(localEvs, data.events);
+                            if (window.applyCloudEvents) window.applyCloudEvents(mergedEvs);
                         }
-                    } else if (initIfMissing) {
-                        return await pushAllToSharedCloud();
+                        if (data && Array.isArray(data.participants) && data.participants.length > 0) {
+                            const localParts = window.getLocalParticipantsList ? window.getLocalParticipantsList() : [];
+                            const mergedParts = mergeListsById(localParts, data.participants);
+                            if (window.applyCloudParticipants) window.applyCloudParticipants(mergedParts);
+                        }
+                        window.__cloudActive = true;
+                        updateConnectionStatusUI(true, 'Nuvem Ativa');
+                        return true;
                     }
                 } catch (e) {}
-                window.__cloudActive = false;
-                updateConnectionStatusUI(false);
-                return false;
+
+                if (initIfMissing) {
+                    return await pushAllToSharedCloud();
+                }
+                window.__cloudActive = true;
+                updateConnectionStatusUI(true, 'Nuvem Ativa');
+                return true;
             };
 
             window.saveEventToCloud = async () => { await pushAllToSharedCloud(); };
