@@ -1,4 +1,4 @@
-const CACHE_NAME = 'agenda-pascom-pwa-v7';
+const CACHE_NAME = 'agenda-pascom-pwa-v8';
 const DB_NAME = 'pascom-reminders-db';
 const STORE_NAME = 'reminders';
 
