@@ -1,4 +1,4 @@
-const CACHE_NAME = 'agenda-pascom-pwa-v8';
+const CACHE_NAME = 'agenda-pascom-pwa-v9';
 const DB_NAME = 'pascom-reminders-db';
 const STORE_NAME = 'reminders';
 
@@ -12,30 +12,28 @@ const APP_SHELL = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return Promise.allSettled(
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(
         APP_SHELL.map((url) =>
           cache.add(url).catch((err) => {
             console.warn('[SW] Falha ao armazenar recurso no cache:', url, err);
           })
         )
-      );
-    })
+      )
+    )
   );
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            return caches.delete(key);
-          }
-        })
+    caches.keys()
+      .then((keys) =>
+        Promise.all(
+          keys.map((key) => (key !== CACHE_NAME ? caches.delete(key) : null))
+        )
       )
-    ).then(() => self.clients.claim())
+      .then(() => self.clients.claim())
   );
 });
 
@@ -43,6 +41,7 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   const url = new URL(event.request.url);
+  // Não intercepta requisições externas (Firebase, Google APIs, CDNs)
   if (url.origin !== self.location.origin) {
     return;
   }
@@ -161,13 +160,9 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
-        if ('focus' in client) {
-          return client.focus();
-        }
+        if ('focus' in client) return client.focus();
       }
-      if (self.clients.openWindow) {
-        return self.clients.openWindow('./');
-      }
+      if (self.clients.openWindow) return self.clients.openWindow('./');
     })
   );
 });
