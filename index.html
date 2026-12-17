@@ -1812,11 +1812,11 @@ self.addEventListener('notificationclick', (event) => {
                             <span>Para delsocar na horizontal use shift + roda do mouse.</span>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
-                            <button type="button" onclick="scrollTableHorizontal(-320)" class="px-2.5 py-1 bg-white hover:bg-slate-100 text-catholic-navy font-semibold border border-slate-300 rounded-md shadow-2xs flex items-center gap-1" title="Deslizar tabela para a esquerda">
-                                <i class="fa-solid fa-chevron-left text-[10px]"></i> Esquerda
+                            <button type="button" onclick="scrollTableToEdge('left')" class="px-2.5 py-1 bg-white hover:bg-slate-100 text-catholic-navy font-semibold border border-slate-300 rounded-md shadow-2xs flex items-center gap-1" title="Deslocar tabela totalmente para a esquerda">
+                                <i class="fa-solid fa-angles-left text-[10px]"></i> Esquerda
                             </button>
-                            <button type="button" onclick="scrollTableHorizontal(320)" class="px-2.5 py-1 bg-white hover:bg-slate-100 text-catholic-navy font-semibold border border-slate-300 rounded-md shadow-2xs flex items-center gap-1" title="Deslizar tabela para a direita">
-                                Direita <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                            <button type="button" onclick="scrollTableToEdge('right')" class="px-2.5 py-1 bg-white hover:bg-slate-100 text-catholic-navy font-semibold border border-slate-300 rounded-md shadow-2xs flex items-center gap-1" title="Deslocar tabela totalmente para a direita">
+                                Direita <i class="fa-solid fa-angles-right text-[10px]"></i>
                             </button>
                         </div>
                     </div>
