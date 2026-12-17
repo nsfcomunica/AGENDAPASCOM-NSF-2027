@@ -117,9 +117,12 @@
                     <button type="button" onclick="toggleExportMenu()" class="px-3 py-2 bg-white/10 hover:bg-white/20 text-white font-semibold text-xs rounded-lg shadow flex items-center gap-1.5 transition-all border border-white/20">
                         <i class="fa-solid fa-ellipsis-vertical"></i> Mais
                     </button>
-                    <div id="exportDropdown" class="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-slate-200 z-50 py-1.5 text-slate-700 text-xs hidden">
+                    <div id="exportDropdown" class="absolute right-0 mt-2 w-60 bg-white rounded-xl shadow-xl border border-slate-200 z-50 py-1.5 text-slate-700 text-xs hidden">
                         <button type="button" onclick="toggleExportMenu(); openImportModal();" class="w-full text-left px-4 py-2.5 hover:bg-slate-100 flex items-center gap-2 font-semibold text-catholic-navy">
                             <i class="fa-solid fa-file-import text-sky-600 w-4"></i> Importar
+                        </button>
+                        <button type="button" id="btnUndoImportMenu" onclick="toggleExportMenu(); askUndoLastImport();" class="hidden w-full text-left px-4 py-2.5 hover:bg-amber-50 flex items-center gap-2 font-semibold text-amber-800">
+                            <i class="fa-solid fa-rotate-left text-amber-600 w-4"></i> <span id="undoImportLabel">Desfazer Importação</span>
                         </button>
                         <button type="button" onclick="toggleExportMenu(); openDeleteCompletedModal();" class="w-full text-left px-4 py-2.5 hover:bg-rose-50 flex items-center gap-2 font-semibold text-rose-700">
                             <i class="fa-solid fa-check-double text-rose-600 w-4"></i> Limpar Concluídos
@@ -225,7 +228,12 @@
 
         <div class="flex flex-wrap justify-between items-center gap-2 text-xs font-semibold text-slate-600 px-1">
             <span id="eventCountBadge">0 eventos encontrados</span>
-            <span id="completedCountBadge" class="text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">0 concluídos</span>
+            <div class="flex items-center gap-2">
+                <button type="button" id="btnUndoImportQuick" onclick="askUndoLastImport()" class="hidden text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-300 px-2.5 py-0.5 rounded-full transition-colors">
+                    <i class="fa-solid fa-rotate-left mr-1"></i><span id="undoImportQuickLabel">Desfazer importação</span>
+                </button>
+                <span id="completedCountBadge" class="text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">0 concluídos</span>
+            </div>
         </div>
 
         <div id="eventsContainer"></div>
@@ -449,7 +457,6 @@
         import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, writeBatch, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // Configuração oficial do projeto Firebase da Agenda PASCOM
         const OFFICIAL_FIREBASE_CONFIG = {
             apiKey: "AIzaSyC2mSasU8VX50z5uDsAX9bhyFOGQr2IkSc",
             authDomain: "agenda-pascom-nsf-2027-c2088.firebaseapp.com",
@@ -459,7 +466,6 @@
             appId: "1:198548403103:web:54b6352bd8603d367183aa"
         };
 
-        // Caminho estável compartilhado entre todos os dispositivos (PC, celular e PWA)
         const OFFICIAL_APP_ID = 'pascom-agenda-oficial';
         const PENDING_QUEUE_KEY = 'pascom_firebase_pending_queue_v1';
 
@@ -1021,6 +1027,7 @@ self.addEventListener('notificationclick', (event) => {
     <script>
         const EVENTS_STORAGE_KEY = 'pascom_events_data_v3';
         const PARTICIPANTS_STORAGE_KEY = 'pascom_participants_data_v3';
+        const LAST_IMPORT_BATCH_KEY = 'pascom_last_import_batch_v1';
 
         const defaultEvents = [
             { id: "101", date: "2027-01-24", time: "19:00", title: "Dia Mundial da Comunicação / Domingo da Palavra", category: "PASCOM", location: "Igreja Matriz", task: "Cobertura Fotográfica e Redes", respName: "Equipe PASCOM", description: "Missa de envio e divulgação dos subsídios.", completed: false, updatedAt: 1700000000101 },
@@ -1037,6 +1044,7 @@ self.addEventListener('notificationclick', (event) => {
 
         let events = [];
         let participants = [];
+        let lastImportBatch = null;
         let viewMode = 'table';
         let availableCategories = ["Liturgia", "PASCOM", "Arquidiocese", "Catequese", "ECC / Família", "RCC", "CNBB"];
         let activeNotifEventId = null;
@@ -1183,6 +1191,13 @@ self.addEventListener('notificationclick', (event) => {
             } catch (e) {
                 participants = JSON.parse(JSON.stringify(defaultParticipants));
             }
+            try {
+                const rawBatch = localStorage.getItem(LAST_IMPORT_BATCH_KEY);
+                lastImportBatch = rawBatch ? JSON.parse(rawBatch) : null;
+            } catch (e) {
+                lastImportBatch = null;
+            }
+            updateUndoImportUI();
         }
 
         function saveEventsLocalOnly() {
@@ -1197,6 +1212,83 @@ self.addEventListener('notificationclick', (event) => {
             } catch (e) {}
         }
 
+        function setLastImportBatch(batchObj) {
+            lastImportBatch = batchObj;
+            try {
+                if (batchObj) {
+                    localStorage.setItem(LAST_IMPORT_BATCH_KEY, JSON.stringify(batchObj));
+                } else {
+                    localStorage.removeItem(LAST_IMPORT_BATCH_KEY);
+                }
+            } catch (e) {}
+            updateUndoImportUI();
+        }
+
+        function updateUndoImportUI() {
+            const existingIds = new Set(events.map(e => String(e.id)));
+            const activeIds = (lastImportBatch && Array.isArray(lastImportBatch.ids))
+                ? lastImportBatch.ids.map(String).filter(id => existingIds.has(id))
+                : [];
+
+            if (lastImportBatch && activeIds.length === 0) {
+                lastImportBatch = null;
+                try { localStorage.removeItem(LAST_IMPORT_BATCH_KEY); } catch (e) {}
+            }
+
+            const hasUndo = Boolean(lastImportBatch && activeIds.length > 0);
+            const menuBtn = document.getElementById('btnUndoImportMenu');
+            const menuLabel = document.getElementById('undoImportLabel');
+            const quickBtn = document.getElementById('btnUndoImportQuick');
+            const quickLabel = document.getElementById('undoImportQuickLabel');
+
+            if (hasUndo) {
+                const text = `Desfazer Importação (${activeIds.length})`;
+                if (menuBtn) menuBtn.classList.remove('hidden');
+                if (menuLabel) menuLabel.innerText = text;
+                if (quickBtn) quickBtn.classList.remove('hidden');
+                if (quickLabel) quickLabel.innerText = text;
+            } else {
+                if (menuBtn) menuBtn.classList.add('hidden');
+                if (quickBtn) quickBtn.classList.add('hidden');
+            }
+        }
+
+        function askUndoLastImport() {
+            const existingIds = new Set(events.map(e => String(e.id)));
+            const activeIds = (lastImportBatch && Array.isArray(lastImportBatch.ids))
+                ? lastImportBatch.ids.map(String).filter(id => existingIds.has(id))
+                : [];
+
+            if (!lastImportBatch || activeIds.length === 0) {
+                updateUndoImportUI();
+                showToastNotification("Não há importação recente para desfazer.");
+                return;
+            }
+
+            const fileInfo = lastImportBatch.fileName ? ` do arquivo "${lastImportBatch.fileName}"` : '';
+            openConfirmModal(
+                "Desfazer Última Importação",
+                `Deseja remover ${activeIds.length} evento${activeIds.length === 1 ? '' : 's'} importado${activeIds.length === 1 ? '' : 's'}${fileInfo}? A exclusão também será enviada para a nuvem.`,
+                () => executeUndoLastImport(activeIds)
+            );
+        }
+
+        function executeUndoLastImport(idsToRemoveArr) {
+            const idsSet = new Set((idsToRemoveArr || []).map(String));
+            const beforeCount = events.length;
+            events = events.filter(ev => !idsSet.has(String(ev.id)));
+            const removedCount = beforeCount - events.length;
+
+            saveEventsLocalOnly();
+            idsSet.forEach(id => {
+                if (window.deleteEventFromCloud) window.deleteEventFromCloud(id);
+            });
+
+            setLastImportBatch(null);
+            render();
+            showToastNotification(`${removedCount} evento(s) da última importação removido(s).`);
+        }
+
         window.getLocalEventsList = () => events;
         window.getLocalParticipantsList = () => participants;
 
@@ -1206,6 +1298,7 @@ self.addEventListener('notificationclick', (event) => {
                 events = cloudEvents;
                 saveEventsLocalOnly();
                 syncAvailableCategories();
+                updateUndoImportUI();
                 render();
                 return;
             }
@@ -1252,6 +1345,7 @@ self.addEventListener('notificationclick', (event) => {
             events = Array.from(mergedMap.values());
             saveEventsLocalOnly();
             syncAvailableCategories();
+            updateUndoImportUI();
             render();
         };
 
@@ -1371,6 +1465,7 @@ self.addEventListener('notificationclick', (event) => {
 
             document.getElementById('eventCountBadge').innerText = `${filtered.length} evento${filtered.length === 1 ? '' : 's'} encontrado${filtered.length === 1 ? '' : 's'}`;
             document.getElementById('completedCountBadge').innerText = `${completedTotal} concluído${completedTotal === 1 ? '' : 's'}`;
+            updateUndoImportUI();
 
             const container = document.getElementById('eventsContainer');
             if (filtered.length === 0) {
@@ -1391,6 +1486,7 @@ self.addEventListener('notificationclick', (event) => {
             }
         }
 
+        // Colunas na ordem solicitada: Status | Data | Dia da Semana | Hora | Evento | Categoria | Local | Tarefa | Responsável | Ações
         function renderTableView(filtered, container) {
             let html = `
                 <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
@@ -1400,10 +1496,11 @@ self.addEventListener('notificationclick', (event) => {
                                 <tr>
                                     <th class="px-3 py-3 text-center font-bold w-12" title="Marcar como concluído">Status</th>
                                     <th class="px-3 py-3 text-left font-bold w-28">Data</th>
+                                    <th class="px-3 py-3 text-left font-bold w-24">Dia</th>
+                                    <th class="px-3 py-3 text-left font-bold w-20">Hora</th>
                                     <th class="px-3 py-3 text-left font-bold min-w-[200px]">Evento</th>
                                     <th class="px-3 py-3 text-left font-bold w-32">Categoria</th>
                                     <th class="px-3 py-3 text-left font-bold w-40">Local</th>
-                                    <th class="px-3 py-3 text-left font-bold w-20">Hora</th>
                                     <th class="px-3 py-3 text-left font-bold w-40">Tarefa</th>
                                     <th class="px-3 py-3 text-left font-bold w-44">Responsável</th>
                                     <th class="px-3 py-3 text-center font-bold w-36">Ações</th>
@@ -1417,6 +1514,7 @@ self.addEventListener('notificationclick', (event) => {
                 const rowBg = isDone ? 'bg-emerald-50/60' : (idx % 2 === 1 ? 'bg-slate-50/70' : 'bg-white');
                 const titleStyle = isDone ? 'line-through text-slate-400' : 'text-slate-800';
                 const badgeColor = getCategoryBadgeColor(ev.category);
+                const weekdayShort = getWeekdayShortBR(ev.date);
 
                 html += `
                     <tr class="${rowBg} hover:bg-slate-100/80 transition-colors">
@@ -1424,6 +1522,10 @@ self.addEventListener('notificationclick', (event) => {
                             <input type="checkbox" ${isDone ? 'checked' : ''} data-action="toggle-complete" data-event-id="${escapeHtml(String(ev.id))}" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer" title="Marcar evento como concluído">
                         </td>
                         <td class="px-3 py-3 font-bold text-catholic-navy whitespace-nowrap">${formatDateBR(ev.date)}</td>
+                        <td class="px-3 py-3 font-semibold text-slate-600 whitespace-nowrap">${escapeHtml(weekdayShort)}</td>
+                        <td class="px-3 py-3 font-medium text-slate-700 whitespace-nowrap">
+                            ${ev.time ? `<i class="fa-regular fa-clock text-slate-400 mr-1"></i>${escapeHtml(ev.time)}` : '—'}
+                        </td>
                         <td class="px-3 py-3">
                             <div class="font-bold ${titleStyle}">${escapeHtml(ev.title)}</div>
                             ${ev.description ? `<div class="text-xs text-slate-500 mt-0.5">${escapeHtml(ev.description)}</div>` : ''}
@@ -1432,9 +1534,6 @@ self.addEventListener('notificationclick', (event) => {
                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${badgeColor}">${escapeHtml(ev.category || 'Geral')}</span>
                         </td>
                         <td class="px-3 py-3 text-slate-600">${escapeHtml(ev.location || '—')}</td>
-                        <td class="px-3 py-3 font-medium text-slate-700 whitespace-nowrap">
-                            ${ev.time ? `<i class="fa-regular fa-clock text-slate-400 mr-1"></i>${escapeHtml(ev.time)}` : '—'}
-                        </td>
                         <td class="px-3 py-3 text-slate-700 font-medium">${escapeHtml(ev.task || '—')}</td>
                         <td class="px-3 py-3 text-slate-700 font-medium">${escapeHtml(ev.respName || '—')}</td>
                         <td class="px-3 py-3 text-center whitespace-nowrap">
@@ -1458,6 +1557,7 @@ self.addEventListener('notificationclick', (event) => {
             filtered.forEach(ev => {
                 const isDone = Boolean(ev.completed);
                 const badgeColor = getCategoryBadgeColor(ev.category);
+                const weekdayShort = getWeekdayShortBR(ev.date);
                 html += `
                     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col justify-between hover:shadow-md transition-shadow border-t-4 ${isDone ? 'border-t-emerald-500 bg-emerald-50/30' : 'border-t-catholic-navy'}">
                         <div>
@@ -1465,7 +1565,7 @@ self.addEventListener('notificationclick', (event) => {
                                 <label class="inline-flex items-center gap-2 cursor-pointer">
                                     <input type="checkbox" ${isDone ? 'checked' : ''} data-action="toggle-complete" data-event-id="${escapeHtml(String(ev.id))}" class="w-4 h-4 rounded text-emerald-600">
                                     <span class="font-bold text-catholic-navy text-xs bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200">
-                                        <i class="fa-regular fa-calendar mr-1 text-catholic-gold"></i>${formatDateBR(ev.date)}${ev.time ? ` • ${escapeHtml(ev.time)}` : ''}
+                                        <i class="fa-regular fa-calendar mr-1 text-catholic-gold"></i>${formatDateBR(ev.date)}${weekdayShort !== '—' ? ` (${escapeHtml(weekdayShort)})` : ''}${ev.time ? ` • ${escapeHtml(ev.time)}` : ''}
                                     </span>
                                 </label>
                                 <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${badgeColor}">${escapeHtml(ev.category || 'Geral')}</span>
@@ -2019,22 +2119,34 @@ self.addEventListener('notificationclick', (event) => {
 
         function confirmImportEvents() {
             if (!Array.isArray(pendingImportEvents) || pendingImportEvents.length === 0) return;
+            const fileInput = document.getElementById('importFileInput');
+            const fileName = (fileInput && fileInput.files && fileInput.files[0]) ? fileInput.files[0].name : '';
             const importedCopy = [...pendingImportEvents];
+
             events.push(...importedCopy);
             saveEventsLocalOnly();
             syncAvailableCategories();
+
+            setLastImportBatch({
+                ids: importedCopy.map(ev => String(ev.id)),
+                fileName,
+                importedAt: Date.now()
+            });
+
             if (window.saveEventsBatchToCloud) window.saveEventsBatchToCloud(importedCopy);
+            pendingImportEvents = [];
             closeImportModal();
             render();
-            showToastNotification(`${importedCopy.length} evento(s) importado(s) com sucesso!`);
+            showToastNotification(`${importedCopy.length} evento(s) importado(s)! Use "Desfazer Importação" se precisar reverter.`);
         }
 
         function openNotificationModal(id) {
             const ev = events.find(e => String(e.id) === String(id));
             if (!ev) return;
             activeNotifEventId = String(ev.id);
+            const weekdayShort = getWeekdayShortBR(ev.date);
             document.getElementById('notifEventTitle').innerText = ev.title || 'Evento PASCOM';
-            document.getElementById('notifEventDate').innerText = `Data: ${formatDateBR(ev.date)}${ev.time ? ` às ${ev.time}` : ''}`;
+            document.getElementById('notifEventDate').innerText = `Data: ${formatDateBR(ev.date)}${weekdayShort !== '—' ? ` (${weekdayShort})` : ''}${ev.time ? ` às ${ev.time}` : ''}`;
             document.getElementById('notifEventResp').innerText = `Responsável: ${ev.respName || 'Não definido'}`;
             document.getElementById('notifLeadTime').value = 'now';
             document.getElementById('notificationModal').classList.remove('hidden');
@@ -2049,7 +2161,8 @@ self.addEventListener('notificationclick', (event) => {
             const ev = events.find(e => String(e.id) === String(activeNotifEventId));
             if (!ev) return;
             const lead = document.getElementById('notifLeadTime').value;
-            const bodyText = `${formatDateBR(ev.date)}${ev.time ? ` às ${ev.time}` : ''} • ${ev.location || 'Local a definir'} • Resp: ${ev.respName || 'PASCOM'}`;
+            const weekdayShort = getWeekdayShortBR(ev.date);
+            const bodyText = `${formatDateBR(ev.date)}${weekdayShort !== '—' ? ` (${weekdayShort})` : ''}${ev.time ? ` às ${ev.time}` : ''} • ${ev.location || 'Local a definir'} • Resp: ${ev.respName || 'PASCOM'}`;
 
             if ('Notification' in window && Notification.permission === 'default') {
                 try { await Notification.requestPermission(); } catch (e) {}
@@ -2124,9 +2237,9 @@ self.addEventListener('notificationclick', (event) => {
         function exportCSV() {
             toggleExportMenu();
             const filtered = getFilteredEvents();
-            let csv = "\uFEFFData;Hora;Evento;Categoria;Local;Tarefa;Responsavel;Descricao;Concluido\n";
+            let csv = "\uFEFFData;Dia da Semana;Hora;Evento;Categoria;Local;Tarefa;Responsavel;Descricao;Concluido\n";
             filtered.forEach(ev => {
-                csv += `"${formatDateBR(ev.date)}";"${ev.time || ''}";"${(ev.title || '').replace(/"/g, '""')}";"${ev.category || ''}";"${ev.location || ''}";"${ev.task || ''}";"${ev.respName || ''}";"${(ev.description || '').replace(/"/g, '""')}";"${ev.completed ? 'Sim' : 'Não'}"\n`;
+                csv += `"${formatDateBR(ev.date)}";"${getWeekdayShortBR(ev.date)}";"${ev.time || ''}";"${(ev.title || '').replace(/"/g, '""')}";"${ev.category || ''}";"${ev.location || ''}";"${ev.task || ''}";"${ev.respName || ''}";"${(ev.description || '').replace(/"/g, '""')}";"${ev.completed ? 'Sim' : 'Não'}"\n`;
             });
             downloadFile(csv, 'agenda_pascom.csv', 'text/csv;charset=utf-8;');
             showToastNotification("Planilha CSV exportada!");
@@ -2169,6 +2282,16 @@ END:VCALENDAR`;
             a.click();
             document.body.removeChild(a);
             setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function getWeekdayShortBR(dateStr) {
+            if (!dateStr) return '—';
+            const match = String(dateStr).match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (!match) return '—';
+            const dt = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12, 0, 0);
+            if (isNaN(dt.getTime())) return '—';
+            const days = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+            return days[dt.getDay()] || '—';
         }
 
         function formatDateBR(dateStr) {
