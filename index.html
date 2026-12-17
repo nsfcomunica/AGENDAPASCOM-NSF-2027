@@ -77,6 +77,65 @@
             padding-right: 0.45rem !important;
             font-size: 0.75rem !important;
         }
+        .side-scroll-rail {
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            width: 34px;
+            z-index: 25;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            border: 0;
+            padding: 0;
+            cursor: pointer;
+            background: linear-gradient(90deg, rgba(27, 54, 93, 0.14), rgba(27, 54, 93, 0.02));
+            color: #1B365D;
+            transition: background 0.18s ease, opacity 0.18s ease, color 0.18s ease;
+            opacity: 0.55;
+        }
+        .side-scroll-rail.right {
+            right: 0;
+            left: auto;
+            background: linear-gradient(270deg, rgba(27, 54, 93, 0.14), rgba(27, 54, 93, 0.02));
+            border-left: 1px solid rgba(27, 54, 93, 0.12);
+        }
+        .side-scroll-rail.left {
+            left: 0;
+            right: auto;
+            border-right: 1px solid rgba(27, 54, 93, 0.12);
+        }
+        .side-scroll-rail:hover {
+            opacity: 1;
+            background: rgba(27, 54, 93, 0.22);
+            color: #D4AF37;
+        }
+        .side-scroll-rail.is-disabled {
+            opacity: 0.14;
+            cursor: default;
+            pointer-events: none;
+        }
+        .side-scroll-rail .rail-pill {
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 6px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.9);
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+            border: 1px solid rgba(27, 54, 93, 0.18);
+        }
+        @media (min-width: 1024px) {
+            body.has-table-overflow .side-scroll-rail {
+                display: flex;
+            }
+        }
         @media (display-mode: standalone) {
             body {
                 padding-top: env(safe-area-inset-top);
@@ -184,6 +243,14 @@
             </div>
         </div>
     </header>
+
+    <!-- BARRAS VERTICAIS LATERAIS PARA ROLAGEM HORIZONTAL NO COMPUTADOR -->
+    <button type="button" id="sideScrollLeft" onclick="scrollTableHorizontal(-420)" aria-label="Deslocar tabela para a esquerda" title="Clique para deslocar a tabela para a esquerda" class="side-scroll-rail left">
+        <span class="rail-pill"><i class="fa-solid fa-chevron-up"></i> Esquerda</span>
+    </button>
+    <button type="button" id="sideScrollRight" onclick="scrollTableHorizontal(420)" aria-label="Deslocar tabela para a direita" title="Clique para deslocar a tabela para a direita" class="side-scroll-rail right">
+        <span class="rail-pill">Direita <i class="fa-solid fa-chevron-down"></i></span>
+    </button>
 
     <!-- CONTEÚDO PRINCIPAL -->
     <main class="app-container max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 flex-grow w-full space-y-4">
@@ -1542,14 +1609,39 @@ self.addEventListener('notificationclick', (event) => {
         }
 
         let isSyncingHorizontalScroll = false;
+        function updateSideRailsState(scroller) {
+            const leftRail = document.getElementById('sideScrollLeft');
+            const rightRail = document.getElementById('sideScrollRight');
+            if (!leftRail || !rightRail) return;
+
+            if (!scroller || viewMode !== 'table') {
+                document.body.classList.remove('has-table-overflow');
+                return;
+            }
+
+            const maxScroll = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
+            const hasOverflow = maxScroll > 4;
+            document.body.classList.toggle('has-table-overflow', hasOverflow);
+
+            if (!hasOverflow) return;
+            const atStart = scroller.scrollLeft <= 2;
+            const atEnd = scroller.scrollLeft >= maxScroll - 2;
+            leftRail.classList.toggle('is-disabled', atStart);
+            rightRail.classList.toggle('is-disabled', atEnd);
+        }
+
         function updateHorizontalScrollSync() {
             const topScroll = document.getElementById('pascomTableScroll');
             const bottomScroll = document.getElementById('pascomBottomScrollTrack');
             const sizer = document.getElementById('pascomBottomScrollSizer');
-            if (!topScroll || !bottomScroll || !sizer) return;
+            if (!topScroll || !bottomScroll || !sizer) {
+                updateSideRailsState(null);
+                return;
+            }
             sizer.style.width = topScroll.scrollWidth + 'px';
             bottomScroll.parentElement.style.display = topScroll.scrollWidth > topScroll.clientWidth + 2 ? '' : 'none';
             bottomScroll.scrollLeft = topScroll.scrollLeft;
+            updateSideRailsState(topScroll);
         }
 
         function syncBottomHorizontalScroll() {
@@ -1688,6 +1780,7 @@ self.addEventListener('notificationclick', (event) => {
         }
 
         function renderCardsView(filtered, container) {
+            document.body.classList.remove('has-table-overflow');
             let html = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">`;
             filtered.forEach(ev => {
                 const isDone = Boolean(ev.completed);
