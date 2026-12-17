@@ -49,6 +49,33 @@
         }
         .table-scroll-container {
             -webkit-overflow-scrolling: touch;
+            scrollbar-width: auto;
+            scrollbar-color: #2C4D75 #E2E8F0;
+        }
+        .table-scroll-container::-webkit-scrollbar {
+            height: 12px;
+        }
+        .table-scroll-container::-webkit-scrollbar-track {
+            background: #E2E8F0;
+            border-radius: 6px;
+        }
+        .table-scroll-container::-webkit-scrollbar-thumb {
+            background: #2C4D75;
+            border-radius: 6px;
+            border: 2px solid #E2E8F0;
+        }
+        .table-scroll-container::-webkit-scrollbar-thumb:hover {
+            background: #1B365D;
+        }
+        body.wide-desktop-mode .app-container {
+            max-width: none !important;
+            width: 100% !important;
+        }
+        body.compact-table-mode .pascom-table th,
+        body.compact-table-mode .pascom-table td {
+            padding-left: 0.45rem !important;
+            padding-right: 0.45rem !important;
+            font-size: 0.75rem !important;
         }
         @media (display-mode: standalone) {
             body {
@@ -82,7 +109,7 @@
 
     <!-- CABEÇALHO PRINCIPAL -->
     <header class="bg-catholic-navy text-white shadow-lg border-b-4 border-catholic-gold sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3.5 sm:py-4 flex flex-col lg:flex-row justify-between items-center gap-3">
+        <div class="app-container max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3.5 sm:py-4 flex flex-col lg:flex-row justify-between items-center gap-3">
             <div class="flex items-center justify-between w-full lg:w-auto gap-3">
                 <div class="flex items-center gap-3">
                     <div class="w-11 h-11 rounded-xl bg-catholic-gold flex items-center justify-center text-catholic-navy font-bold text-xl shadow-md border-2 border-white shrink-0">
@@ -159,7 +186,7 @@
     </header>
 
     <!-- CONTEÚDO PRINCIPAL -->
-    <main class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 flex-grow w-full space-y-4">
+    <main class="app-container max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 flex-grow w-full space-y-4">
         <section class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class="text-xs font-bold uppercase tracking-wider text-catholic-navy flex items-center gap-1.5">
@@ -169,6 +196,16 @@
                     <button type="button" onclick="clearFilters()" class="px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:text-catholic-navy bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors flex items-center gap-1">
                         <i class="fa-solid fa-eraser"></i> Limpar Filtros
                     </button>
+                    <div class="hidden lg:flex items-center gap-1.5">
+                        <button type="button" id="btnWideScreen" onclick="toggleWideScreenMode()" title="Ampliar largura da janela no computador para exibir mais colunas" class="px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:text-catholic-navy bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition-colors flex items-center gap-1">
+                            <i id="wideScreenIcon" class="fa-solid fa-up-right-and-down-left-from-center"></i>
+                            <span id="wideScreenLabel">Tela Ampla</span>
+                        </button>
+                        <button type="button" id="btnCompactCols" onclick="toggleCompactTableMode()" title="Ajustar espaçamento das colunas para caberem mais juntas" class="px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:text-catholic-navy bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition-colors flex items-center gap-1">
+                            <i class="fa-solid fa-table-columns"></i>
+                            <span id="compactColsLabel">Ajustar Colunas</span>
+                        </button>
+                    </div>
                     <div class="bg-slate-100 p-1 rounded-lg border border-slate-200 flex items-center">
                         <button type="button" id="btnViewTable" onclick="setViewMode('table')" class="px-2.5 py-1 text-xs font-semibold rounded-md shadow-sm bg-catholic-navy text-white transition-all">
                             <i class="fa-solid fa-list mr-1"></i> Tabela
@@ -1459,6 +1496,84 @@ self.addEventListener('notificationclick', (event) => {
             });
         }
 
+        const WIDE_SCREEN_KEY = 'pascom_wide_screen_v1';
+        const COMPACT_COLS_KEY = 'pascom_compact_cols_v1';
+
+        function applyDesktopLayoutPrefs() {
+            let isWide = false;
+            let isCompact = false;
+            try {
+                isWide = localStorage.getItem(WIDE_SCREEN_KEY) === '1';
+                isCompact = localStorage.getItem(COMPACT_COLS_KEY) === '1';
+            } catch (e) {}
+
+            document.body.classList.toggle('wide-desktop-mode', isWide);
+            document.body.classList.toggle('compact-table-mode', isCompact);
+
+            const wideLabel = document.getElementById('wideScreenLabel');
+            const wideIcon = document.getElementById('wideScreenIcon');
+            if (wideLabel) wideLabel.innerText = isWide ? 'Largura Padrão' : 'Tela Ampla';
+            if (wideIcon) wideIcon.className = isWide ? 'fa-solid fa-down-left-and-up-right-to-center' : 'fa-solid fa-up-right-and-down-left-from-center';
+
+            const compactLabel = document.getElementById('compactColsLabel');
+            if (compactLabel) compactLabel.innerText = isCompact ? 'Espaçamento Normal' : 'Ajustar Colunas';
+        }
+
+        function toggleWideScreenMode() {
+            const nextWide = !document.body.classList.contains('wide-desktop-mode');
+            try { localStorage.setItem(WIDE_SCREEN_KEY, nextWide ? '1' : '0'); } catch (e) {}
+            applyDesktopLayoutPrefs();
+            updateHorizontalScrollSync();
+            showToastNotification(nextWide ? "Tela ampliada para ocupar toda a largura do monitor." : "Largura padrão restaurada.");
+        }
+
+        function toggleCompactTableMode() {
+            const nextCompact = !document.body.classList.contains('compact-table-mode');
+            try { localStorage.setItem(COMPACT_COLS_KEY, nextCompact ? '1' : '0'); } catch (e) {}
+            applyDesktopLayoutPrefs();
+            updateHorizontalScrollSync();
+            showToastNotification(nextCompact ? "Colunas ajustadas para caberem mais juntas." : "Espaçamento normal das colunas restaurado.");
+        }
+
+        function scrollTableHorizontal(delta) {
+            const scroller = document.getElementById('pascomTableScroll');
+            if (!scroller) return;
+            scroller.scrollBy({ left: delta, behavior: 'smooth' });
+        }
+
+        let isSyncingHorizontalScroll = false;
+        function updateHorizontalScrollSync() {
+            const topScroll = document.getElementById('pascomTableScroll');
+            const bottomScroll = document.getElementById('pascomBottomScrollTrack');
+            const sizer = document.getElementById('pascomBottomScrollSizer');
+            if (!topScroll || !bottomScroll || !sizer) return;
+            sizer.style.width = topScroll.scrollWidth + 'px';
+            bottomScroll.parentElement.style.display = topScroll.scrollWidth > topScroll.clientWidth + 2 ? '' : 'none';
+            bottomScroll.scrollLeft = topScroll.scrollLeft;
+        }
+
+        function syncBottomHorizontalScroll() {
+            if (isSyncingHorizontalScroll) return;
+            const topScroll = document.getElementById('pascomTableScroll');
+            const bottomScroll = document.getElementById('pascomBottomScrollTrack');
+            if (!topScroll || !bottomScroll) return;
+            isSyncingHorizontalScroll = true;
+            bottomScroll.scrollLeft = topScroll.scrollLeft;
+            isSyncingHorizontalScroll = false;
+        }
+
+        function syncTopHorizontalScroll() {
+            if (isSyncingHorizontalScroll) return;
+            const topScroll = document.getElementById('pascomTableScroll');
+            const bottomScroll = document.getElementById('pascomBottomScrollTrack');
+            if (!topScroll || !bottomScroll) return;
+            isSyncingHorizontalScroll = true;
+            topScroll.scrollLeft = bottomScroll.scrollLeft;
+            isSyncingHorizontalScroll = false;
+        }
+
+        window.addEventListener('resize', updateHorizontalScrollSync);
+
         function render() {
             const filtered = getFilteredEvents();
             const completedTotal = events.filter(e => e.completed).length;
@@ -1489,8 +1604,22 @@ self.addEventListener('notificationclick', (event) => {
         function renderTableView(filtered, container) {
             let html = `
                 <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-                    <div class="overflow-x-auto table-scroll-container">
-                        <table class="min-w-full divide-y divide-slate-200 text-xs sm:text-sm">
+                    <div class="hidden lg:flex items-center justify-between gap-2 px-3 py-2 bg-slate-50 border-b border-slate-200 text-xs text-slate-600">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-arrows-left-right text-catholic-navy"></i>
+                            <span>Rolagem horizontal: use os botões, arraste a barra abaixo ou segure <kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded text-[11px] font-semibold">Shift</kbd> + roda do mouse.</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="scrollTableHorizontal(-320)" class="px-2.5 py-1 bg-white hover:bg-slate-100 text-catholic-navy font-semibold border border-slate-300 rounded-md shadow-2xs flex items-center gap-1" title="Deslizar tabela para a esquerda">
+                                <i class="fa-solid fa-chevron-left text-[10px]"></i> Esquerda
+                            </button>
+                            <button type="button" onclick="scrollTableHorizontal(320)" class="px-2.5 py-1 bg-white hover:bg-slate-100 text-catholic-navy font-semibold border border-slate-300 rounded-md shadow-2xs flex items-center gap-1" title="Deslizar tabela para a direita">
+                                Direita <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="pascomTableScroll" onscroll="syncBottomHorizontalScroll()" class="overflow-x-scroll table-scroll-container">
+                        <table id="pascomMainTable" class="pascom-table min-w-full divide-y divide-slate-200 text-xs sm:text-sm">
                             <thead class="bg-catholic-navy text-white">
                                 <tr>
                                     <th class="px-3 py-3 text-center font-bold w-12" title="Marcar como concluído">Status</th>
@@ -1547,8 +1676,15 @@ self.addEventListener('notificationclick', (event) => {
                 `;
             });
 
-            html += `</tbody></table></div></div>`;
+            html += `</tbody></table></div>
+                    <div class="hidden lg:block px-3 py-2 bg-slate-50 border-t border-slate-200">
+                        <div id="pascomBottomScrollTrack" onscroll="syncTopHorizontalScroll()" class="overflow-x-scroll table-scroll-container w-full h-4">
+                            <div id="pascomBottomScrollSizer" class="h-1"></div>
+                        </div>
+                    </div>
+                </div>`;
             container.innerHTML = html;
+            requestAnimationFrame(updateHorizontalScrollSync);
         }
 
         function renderCardsView(filtered, container) {
@@ -2323,6 +2459,7 @@ END:VCALENDAR`;
         }
 
         window.addEventListener('DOMContentLoaded', () => {
+            applyDesktopLayoutPrefs();
             setupPwaAssetsAndServiceWorker();
             loadLocalData();
             syncAvailableCategories();
