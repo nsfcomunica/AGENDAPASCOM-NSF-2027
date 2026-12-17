@@ -245,11 +245,11 @@
     </header>
 
     <!-- BARRAS VERTICAIS LATERAIS PARA ROLAGEM HORIZONTAL NO COMPUTADOR -->
-    <button type="button" id="sideScrollLeft" onclick="scrollTableHorizontal(-420)" aria-label="Deslocar tabela para a esquerda" title="Clique para deslocar a tabela para a esquerda" class="side-scroll-rail left">
-        <span class="rail-pill"><i class="fa-solid fa-chevron-up"></i> Esquerda</span>
+    <button type="button" id="sideScrollLeft" onclick="scrollTableToEdge('left')" aria-label="Deslocar tabela totalmente para a esquerda" title="Clique para ir totalmente para a esquerda" class="side-scroll-rail left">
+        <span class="rail-pill"><i class="fa-solid fa-angles-left"></i> Esquerda</span>
     </button>
-    <button type="button" id="sideScrollRight" onclick="scrollTableHorizontal(420)" aria-label="Deslocar tabela para a direita" title="Clique para deslocar a tabela para a direita" class="side-scroll-rail right">
-        <span class="rail-pill">Direita <i class="fa-solid fa-chevron-down"></i></span>
+    <button type="button" id="sideScrollRight" onclick="scrollTableToEdge('right')" aria-label="Deslocar tabela totalmente para a direita" title="Clique para ir totalmente para a direita" class="side-scroll-rail right">
+        <span class="rail-pill">Direita <i class="fa-solid fa-angles-right"></i></span>
     </button>
 
     <!-- CONTEÚDO PRINCIPAL -->
@@ -1606,6 +1606,13 @@ self.addEventListener('notificationclick', (event) => {
             const scroller = document.getElementById('pascomTableScroll');
             if (!scroller) return;
             scroller.scrollBy({ left: delta, behavior: 'smooth' });
+        }
+
+        function scrollTableToEdge(direction) {
+            const scroller = document.getElementById('pascomTableScroll');
+            if (!scroller) return;
+            const targetLeft = direction === 'right' ? scroller.scrollWidth : 0;
+            scroller.scrollTo({ left: targetLeft, behavior: 'smooth' });
         }
 
         let isSyncingHorizontalScroll = false;
