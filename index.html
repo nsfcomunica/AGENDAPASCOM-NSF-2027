@@ -81,8 +81,9 @@
             position: fixed;
             top: 0;
             bottom: 0;
-            width: 34px;
-            z-index: 25;
+            width: 38px;
+            z-index: 40;
+            pointer-events: auto;
             display: none;
             align-items: center;
             justify-content: center;
@@ -1611,8 +1612,32 @@ self.addEventListener('notificationclick', (event) => {
         function scrollTableToEdge(direction) {
             const scroller = document.getElementById('pascomTableScroll');
             if (!scroller) return;
-            const targetLeft = direction === 'right' ? scroller.scrollWidth : 0;
-            scroller.scrollTo({ left: targetLeft, behavior: 'smooth' });
+            const maxScroll = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
+            const targetLeft = direction === 'right' ? maxScroll : 0;
+
+            try {
+                scroller.scrollTo({ left: targetLeft, behavior: 'smooth' });
+            } catch (e) {
+                scroller.scrollLeft = targetLeft;
+            }
+
+            const bottomScroll = document.getElementById('pascomBottomScrollTrack');
+            if (bottomScroll) {
+                try {
+                    bottomScroll.scrollTo({ left: targetLeft, behavior: 'smooth' });
+                } catch (e) {
+                    bottomScroll.scrollLeft = targetLeft;
+                }
+            }
+
+            // Garante sincronização final mesmo se o navegador interromper o smooth scroll
+            setTimeout(() => {
+                if (Math.abs(scroller.scrollLeft - targetLeft) > 2) {
+                    scroller.scrollLeft = targetLeft;
+                }
+                if (bottomScroll) bottomScroll.scrollLeft = scroller.scrollLeft;
+                updateSideRailsState(scroller);
+            }, 420);
         }
 
         let isSyncingHorizontalScroll = false;
@@ -1652,10 +1677,12 @@ self.addEventListener('notificationclick', (event) => {
         }
 
         function syncBottomHorizontalScroll() {
-            if (isSyncingHorizontalScroll) return;
             const topScroll = document.getElementById('pascomTableScroll');
+            if (!topScroll) return;
+            updateSideRailsState(topScroll);
+            if (isSyncingHorizontalScroll) return;
             const bottomScroll = document.getElementById('pascomBottomScrollTrack');
-            if (!topScroll || !bottomScroll) return;
+            if (!bottomScroll) return;
             isSyncingHorizontalScroll = true;
             bottomScroll.scrollLeft = topScroll.scrollLeft;
             isSyncingHorizontalScroll = false;
@@ -2564,6 +2591,23 @@ END:VCALENDAR`;
             loadLocalData();
             syncAvailableCategories();
             render();
+
+            const leftRail = document.getElementById('sideScrollLeft');
+            const rightRail = document.getElementById('sideScrollRight');
+            if (leftRail) {
+                leftRail.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    scrollTableToEdge('left');
+                });
+            }
+            if (rightRail) {
+                rightRail.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    scrollTableToEdge('right');
+                });
+            }
 
             const eventsContainer = document.getElementById('eventsContainer');
             if (eventsContainer) {
