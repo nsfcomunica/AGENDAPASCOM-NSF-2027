@@ -324,8 +324,7 @@
                 </div>
                 <div>
                     <label for="filterEvent" class="block text-[11px] font-semibold text-slate-600 mb-1">Evento</label>
-                    <input type="text" id="filterEvent" list="listFilterEvent" oninput="render()" placeholder="Nome do evento..." class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-catholic-navy outline-none">
-                    <datalist id="listFilterEvent"></datalist>
+                    <select id="filterEvent" onchange="render()" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-catholic-navy outline-none"></select>
                 </div>
                 <div>
                     <label for="filterCategory" class="block text-[11px] font-semibold text-slate-600 mb-1">Categoria</label>
@@ -333,18 +332,15 @@
                 </div>
                 <div>
                     <label for="filterLocation" class="block text-[11px] font-semibold text-slate-600 mb-1">Local</label>
-                    <input type="text" id="filterLocation" list="listFilterLocation" oninput="render()" placeholder="Igreja, salão..." class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-catholic-navy outline-none">
-                    <datalist id="listFilterLocation"></datalist>
+                    <select id="filterLocation" onchange="render()" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-catholic-navy outline-none"></select>
                 </div>
                 <div>
                     <label for="filterTask" class="block text-[11px] font-semibold text-slate-600 mb-1">Tarefa</label>
-                    <input type="text" id="filterTask" list="listFilterTask" oninput="render()" placeholder="Fotos, transmissão..." class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-catholic-navy outline-none">
-                    <datalist id="listFilterTask"></datalist>
+                    <select id="filterTask" onchange="render()" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-catholic-navy outline-none"></select>
                 </div>
                 <div>
                     <label for="filterResponsible" class="block text-[11px] font-semibold text-slate-600 mb-1">Responsável</label>
-                    <input type="text" id="filterResponsible" list="listFilterResponsible" oninput="render()" placeholder="Nome do agente..." class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-catholic-navy outline-none">
-                    <datalist id="listFilterResponsible"></datalist>
+                    <select id="filterResponsible" onchange="render()" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-catholic-navy outline-none"></select>
                 </div>
             </div>
         </section>
@@ -1536,9 +1532,10 @@ self.addEventListener('notificationclick', (event) => {
             return clean.slice(0, maxLen).trimEnd() + '…';
         }
 
-        function populateFilterDatalist(datalistId, values, maxLen = 15) {
-            const dl = document.getElementById(datalistId);
-            if (!dl) return;
+        function populateFilterSelect(selectId, defaultLabel, values, maxLen = 15) {
+            const select = document.getElementById(selectId);
+            if (!select) return;
+            const current = select.value || 'all';
             const seen = new Set();
             const unique = [];
             values.forEach(v => {
@@ -1551,16 +1548,22 @@ self.addEventListener('notificationclick', (event) => {
                 }
             });
             unique.sort((a, b) => a.localeCompare(b, 'pt-BR'));
-            dl.innerHTML = unique.map(raw => {
-                const shortLabel = truncateOptionLabel(raw, maxLen);
-                return `<option value="${escapeHtml(raw)}" label="${escapeHtml(shortLabel)}"></option>`;
-            }).join('');
+            select.innerHTML = `<option value="all">${escapeHtml(defaultLabel)}</option>` +
+                unique.map(raw => {
+                    const shortLabel = truncateOptionLabel(raw, maxLen);
+                    return `<option value="${escapeHtml(raw)}" title="${escapeHtml(raw)}">${escapeHtml(shortLabel)}</option>`;
+                }).join('');
+            if (current !== 'all' && Array.from(select.options).some(o => o.value === current)) {
+                select.value = current;
+            } else {
+                select.value = 'all';
+            }
         }
 
         function syncFilterColumnOptions() {
-            populateFilterDatalist('listFilterEvent', events.map(ev => ev.title), 15);
-            populateFilterDatalist('listFilterLocation', events.map(ev => ev.location), 15);
-            populateFilterDatalist('listFilterTask', events.map(ev => ev.task), 15);
+            populateFilterSelect('filterEvent', 'Todos Eventos', events.map(ev => ev.title), 15);
+            populateFilterSelect('filterLocation', 'Todos Locais', events.map(ev => ev.location), 15);
+            populateFilterSelect('filterTask', 'Todas Tarefas', events.map(ev => ev.task), 15);
 
             const respValues = [];
             events.forEach(ev => {
@@ -1573,7 +1576,7 @@ self.addEventListener('notificationclick', (event) => {
             participants.forEach(p => {
                 if (p && p.name) respValues.push(p.name);
             });
-            populateFilterDatalist('listFilterResponsible', respValues, 15);
+            populateFilterSelect('filterResponsible', 'Todos Resp.', respValues, 15);
         }
 
         function syncAvailableCategories() {
@@ -1586,7 +1589,7 @@ self.addEventListener('notificationclick', (event) => {
             if (!select) return;
             const current = select.value;
             select.innerHTML = '<option value="all">Todas Categorias</option>' +
-                availableCategories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(truncateOptionLabel(c, 18))}</option>`).join('');
+                availableCategories.map(c => `<option value="${escapeHtml(c)}" title="${escapeHtml(c)}">${escapeHtml(truncateOptionLabel(c, 15))}</option>`).join('');
             if (Array.from(select.options).some(o => o.value === current)) {
                 select.value = current;
             }
@@ -1596,31 +1599,31 @@ self.addEventListener('notificationclick', (event) => {
         function clearFilters() {
             document.getElementById('filterDate').value = '';
             document.getElementById('filterMonth').value = 'all';
-            document.getElementById('filterEvent').value = '';
+            document.getElementById('filterEvent').value = 'all';
             document.getElementById('filterCategory').value = 'all';
-            document.getElementById('filterLocation').value = '';
-            document.getElementById('filterTask').value = '';
-            document.getElementById('filterResponsible').value = '';
+            document.getElementById('filterLocation').value = 'all';
+            document.getElementById('filterTask').value = 'all';
+            document.getElementById('filterResponsible').value = 'all';
             render();
         }
 
         function getFilteredEvents() {
             const fDate = document.getElementById('filterDate').value;
             const fMonth = document.getElementById('filterMonth').value;
-            const fEvent = document.getElementById('filterEvent').value.toLowerCase().trim();
+            const fEvent = (document.getElementById('filterEvent').value || 'all').toLowerCase().trim();
             const fCategory = document.getElementById('filterCategory').value;
-            const fLocation = document.getElementById('filterLocation').value.toLowerCase().trim();
-            const fTask = document.getElementById('filterTask').value.toLowerCase().trim();
-            const fResp = document.getElementById('filterResponsible').value.toLowerCase().trim();
+            const fLocation = (document.getElementById('filterLocation').value || 'all').toLowerCase().trim();
+            const fTask = (document.getElementById('filterTask').value || 'all').toLowerCase().trim();
+            const fResp = (document.getElementById('filterResponsible').value || 'all').toLowerCase().trim();
 
             return events.filter(ev => {
                 if (fDate && ev.date !== fDate) return false;
                 if (fMonth !== 'all' && (!ev.date || ev.date.substring(5, 7) !== fMonth)) return false;
-                if (fEvent && !(ev.title || '').toLowerCase().includes(fEvent) && !(ev.description || '').toLowerCase().includes(fEvent)) return false;
+                if (fEvent !== 'all' && (ev.title || '').toLowerCase().trim() !== fEvent) return false;
                 if (fCategory !== 'all' && ev.category !== fCategory) return false;
-                if (fLocation && !(ev.location || '').toLowerCase().includes(fLocation)) return false;
-                if (fTask && !(ev.task || '').toLowerCase().includes(fTask)) return false;
-                if (fResp && !(ev.respName || '').toLowerCase().includes(fResp)) return false;
+                if (fLocation !== 'all' && (ev.location || '').toLowerCase().trim() !== fLocation) return false;
+                if (fTask !== 'all' && (ev.task || '').toLowerCase().trim() !== fTask) return false;
+                if (fResp !== 'all' && !(ev.respName || '').toLowerCase().split(',').map(s => s.trim()).includes(fResp)) return false;
                 return true;
             }).sort((a, b) => {
                 const cmpDate = (a.date || '').localeCompare(b.date || '');
