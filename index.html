@@ -156,6 +156,77 @@
                 padding-top: env(safe-area-inset-top);
             }
         }
+
+        .ms-dropdown {
+            position: relative;
+        }
+        .ms-trigger {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            padding: 0.5rem 0.625rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.5rem;
+            background: #ffffff;
+            font-size: 0.75rem;
+            line-height: 1rem;
+            color: #1e293b;
+            text-align: left;
+            cursor: pointer;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .ms-trigger:hover {
+            border-color: #94a3b8;
+        }
+        .ms-trigger.is-active {
+            border-color: #1B365D;
+            background-color: #f0f4f8;
+            font-weight: 600;
+            color: #1B365D;
+        }
+        .ms-trigger:focus {
+            outline: none;
+            box-shadow: 0 0 0 2px #1B365D;
+        }
+        .ms-panel {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            min-width: 100%;
+            width: max-content;
+            max-width: 260px;
+            max-height: 240px;
+            overflow-y: auto;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.18), 0 4px 6px -2px rgba(15, 23, 42, 0.08);
+            z-index: 45;
+            padding: 0.25rem;
+        }
+        .ms-option {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.375rem 0.5rem;
+            border-radius: 0.375rem;
+            font-size: 0.75rem;
+            color: #334155;
+            cursor: pointer;
+            user-select: none;
+        }
+        .ms-option:hover {
+            background: #f1f5f9;
+        }
+        .ms-option input[type="checkbox"] {
+            accent-color: #1B365D;
+            width: 14px;
+            height: 14px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
     </style>
 </head>
 <body class="bg-catholic-lightBg min-h-screen flex flex-col text-slate-800">
@@ -304,43 +375,53 @@
                     <label for="filterDate" class="block text-[11px] font-semibold text-slate-600 mb-1">Data</label>
                     <input type="date" id="filterDate" onchange="render()" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-catholic-navy outline-none">
                 </div>
-                <div>
-                    <label for="filterMonth" class="block text-[11px] font-semibold text-slate-600 mb-1">Meses</label>
-                    <select id="filterMonth" onchange="render()" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-catholic-navy outline-none">
-                        <option value="all">Todos os Meses</option>
-                        <option value="01">Janeiro</option>
-                        <option value="02">Fevereiro</option>
-                        <option value="03">Março</option>
-                        <option value="04">Abril</option>
-                        <option value="05">Maio</option>
-                        <option value="06">Junho</option>
-                        <option value="07">Julho</option>
-                        <option value="08">Agosto</option>
-                        <option value="09">Setembro</option>
-                        <option value="10">Outubro</option>
-                        <option value="11">Novembro</option>
-                        <option value="12">Dezembro</option>
-                    </select>
+                <div class="ms-dropdown" data-ms-key="month">
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Meses</label>
+                    <button type="button" id="msBtnMonth" onclick="toggleMultiSelect('month', event)" class="ms-trigger">
+                        <span id="msLabelMonth" class="truncate">Todos os Meses</span>
+                        <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 shrink-0"></i>
+                    </button>
+                    <div id="msPanelMonth" class="ms-panel hidden"></div>
                 </div>
-                <div>
-                    <label for="filterEvent" class="block text-[11px] font-semibold text-slate-600 mb-1">Evento</label>
-                    <select id="filterEvent" onchange="render()" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-catholic-navy outline-none"></select>
+                <div class="ms-dropdown" data-ms-key="event">
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Evento</label>
+                    <button type="button" id="msBtnEvent" onclick="toggleMultiSelect('event', event)" class="ms-trigger">
+                        <span id="msLabelEvent" class="truncate">Todos Eventos</span>
+                        <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 shrink-0"></i>
+                    </button>
+                    <div id="msPanelEvent" class="ms-panel hidden"></div>
                 </div>
-                <div>
-                    <label for="filterCategory" class="block text-[11px] font-semibold text-slate-600 mb-1">Categoria</label>
-                    <select id="filterCategory" onchange="render()" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-catholic-navy outline-none"></select>
+                <div class="ms-dropdown" data-ms-key="category">
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Categoria</label>
+                    <button type="button" id="msBtnCategory" onclick="toggleMultiSelect('category', event)" class="ms-trigger">
+                        <span id="msLabelCategory" class="truncate">Todas Categorias</span>
+                        <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 shrink-0"></i>
+                    </button>
+                    <div id="msPanelCategory" class="ms-panel hidden"></div>
                 </div>
-                <div>
-                    <label for="filterLocation" class="block text-[11px] font-semibold text-slate-600 mb-1">Local</label>
-                    <select id="filterLocation" onchange="render()" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-catholic-navy outline-none"></select>
+                <div class="ms-dropdown" data-ms-key="location">
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Local</label>
+                    <button type="button" id="msBtnLocation" onclick="toggleMultiSelect('location', event)" class="ms-trigger">
+                        <span id="msLabelLocation" class="truncate">Todos Locais</span>
+                        <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 shrink-0"></i>
+                    </button>
+                    <div id="msPanelLocation" class="ms-panel hidden"></div>
                 </div>
-                <div>
-                    <label for="filterTask" class="block text-[11px] font-semibold text-slate-600 mb-1">Tarefa</label>
-                    <select id="filterTask" onchange="render()" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-catholic-navy outline-none"></select>
+                <div class="ms-dropdown" data-ms-key="task">
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tarefa</label>
+                    <button type="button" id="msBtnTask" onclick="toggleMultiSelect('task', event)" class="ms-trigger">
+                        <span id="msLabelTask" class="truncate">Todas Tarefas</span>
+                        <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 shrink-0"></i>
+                    </button>
+                    <div id="msPanelTask" class="ms-panel hidden"></div>
                 </div>
-                <div>
-                    <label for="filterResponsible" class="block text-[11px] font-semibold text-slate-600 mb-1">Responsável</label>
-                    <select id="filterResponsible" onchange="render()" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-catholic-navy outline-none"></select>
+                <div class="ms-dropdown" data-ms-key="responsible">
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Responsável</label>
+                    <button type="button" id="msBtnResponsible" onclick="toggleMultiSelect('responsible', event)" class="ms-trigger">
+                        <span id="msLabelResponsible" class="truncate">Todos Resp.</span>
+                        <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 shrink-0"></i>
+                    </button>
+                    <div id="msPanelResponsible" class="ms-panel hidden"></div>
                 </div>
             </div>
         </section>
@@ -1526,16 +1607,169 @@ self.addEventListener('notificationclick', (event) => {
             }
         }
 
+        const MONTH_OPTIONS = [
+            { value: '01', label: 'Janeiro' },
+            { value: '02', label: 'Fevereiro' },
+            { value: '03', label: 'Março' },
+            { value: '04', label: 'Abril' },
+            { value: '05', label: 'Maio' },
+            { value: '06', label: 'Junho' },
+            { value: '07', label: 'Julho' },
+            { value: '08', label: 'Agosto' },
+            { value: '09', label: 'Setembro' },
+            { value: '10', label: 'Outubro' },
+            { value: '11', label: 'Novembro' },
+            { value: '12', label: 'Dezembro' }
+        ];
+
+        const MULTI_FILTER_META = {
+            month: { panelId: 'msPanelMonth', btnId: 'msBtnMonth', labelId: 'msLabelMonth', defaultLabel: 'Todos os Meses' },
+            event: { panelId: 'msPanelEvent', btnId: 'msBtnEvent', labelId: 'msLabelEvent', defaultLabel: 'Todos Eventos' },
+            category: { panelId: 'msPanelCategory', btnId: 'msBtnCategory', labelId: 'msLabelCategory', defaultLabel: 'Todas Categorias' },
+            location: { panelId: 'msPanelLocation', btnId: 'msBtnLocation', labelId: 'msLabelLocation', defaultLabel: 'Todos Locais' },
+            task: { panelId: 'msPanelTask', btnId: 'msBtnTask', labelId: 'msLabelTask', defaultLabel: 'Todas Tarefas' },
+            responsible: { panelId: 'msPanelResponsible', btnId: 'msBtnResponsible', labelId: 'msLabelResponsible', defaultLabel: 'Todos Resp.' }
+        };
+
+        const multiFilterState = {
+            month: new Set(),
+            event: new Set(),
+            category: new Set(),
+            location: new Set(),
+            task: new Set(),
+            responsible: new Set()
+        };
+
         function truncateOptionLabel(text, maxLen = 15) {
             const clean = String(text || '').trim();
             if (clean.length <= maxLen) return clean;
             return clean.slice(0, maxLen).trimEnd() + '…';
         }
 
-        function populateFilterSelect(selectId, defaultLabel, values, maxLen = 15) {
-            const select = document.getElementById(selectId);
-            if (!select) return;
-            const current = select.value || 'all';
+        function closeAllMultiSelects(exceptKey = null) {
+            Object.keys(MULTI_FILTER_META).forEach(k => {
+                if (k === exceptKey) return;
+                const panel = document.getElementById(MULTI_FILTER_META[k].panelId);
+                if (panel) panel.classList.add('hidden');
+            });
+        }
+
+        function toggleMultiSelect(key, ev) {
+            if (ev) ev.stopPropagation();
+            const meta = MULTI_FILTER_META[key];
+            if (!meta) return;
+            const panel = document.getElementById(meta.panelId);
+            if (!panel) return;
+            const willOpen = panel.classList.contains('hidden');
+            closeAllMultiSelects(key);
+            panel.classList.toggle('hidden', !willOpen);
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.ms-dropdown')) {
+                closeAllMultiSelects();
+            }
+        });
+
+        function updateMultiSelectTriggerLabel(key) {
+            const meta = MULTI_FILTER_META[key];
+            if (!meta) return;
+            const labelEl = document.getElementById(meta.labelId);
+            const btnEl = document.getElementById(meta.btnId);
+            if (!labelEl || !btnEl) return;
+            const sel = multiFilterState[key];
+            if (!sel || sel.size === 0) {
+                labelEl.textContent = meta.defaultLabel;
+                btnEl.classList.remove('is-active');
+                btnEl.title = meta.defaultLabel;
+            } else if (sel.size === 1) {
+                const onlyVal = Array.from(sel)[0];
+                const display = key === 'month'
+                    ? ((MONTH_OPTIONS.find(m => m.value === onlyVal) || {}).label || onlyVal)
+                    : onlyVal;
+                labelEl.textContent = truncateOptionLabel(display, 15);
+                btnEl.classList.add('is-active');
+                btnEl.title = display;
+            } else {
+                labelEl.textContent = `${sel.size} selecionados`;
+                btnEl.classList.add('is-active');
+                const names = Array.from(sel).map(v => key === 'month'
+                    ? ((MONTH_OPTIONS.find(m => m.value === v) || {}).label || v)
+                    : v);
+                btnEl.title = names.join(', ');
+            }
+        }
+
+        function toggleMultiSelectOption(key, value) {
+            const sel = multiFilterState[key];
+            if (!sel) return;
+            if (sel.has(value)) sel.delete(value);
+            else sel.add(value);
+            updateMultiSelectTriggerLabel(key);
+            render();
+        }
+
+        function clearSingleMultiSelect(key, ev) {
+            if (ev) ev.stopPropagation();
+            if (!multiFilterState[key]) return;
+            multiFilterState[key].clear();
+            updateMultiSelectTriggerLabel(key);
+            render();
+        }
+
+        function renderMultiSelectOptions(key, items, maxLen = 15) {
+            const meta = MULTI_FILTER_META[key];
+            if (!meta) return;
+            const panel = document.getElementById(meta.panelId);
+            if (!panel) return;
+            const sel = multiFilterState[key];
+
+            // Remove selections that no longer exist in the options list
+            const validValues = new Set(items.map(it => it.value));
+            Array.from(sel).forEach(v => {
+                if (!validValues.has(v)) sel.delete(v);
+            });
+
+            if (items.length === 0) {
+                panel.innerHTML = `<div class="px-2 py-2 text-[11px] text-slate-400 text-center">Sem opções</div>`;
+                updateMultiSelectTriggerLabel(key);
+                return;
+            }
+
+            const headerHtml = sel.size > 0
+                ? `<div class="flex items-center justify-between px-2 py-1 mb-1 border-b border-slate-100">
+                       <span class="text-[10px] font-semibold text-catholic-navy">${sel.size} selecionado(s)</span>
+                       <button type="button" onclick="clearSingleMultiSelect('${key}', event)" class="text-[10px] font-semibold text-rose-600 hover:underline">Limpar</button>
+                   </div>`
+                : '';
+
+            panel.innerHTML = headerHtml + items.map(it => {
+                const checked = sel.has(it.value) ? 'checked' : '';
+                const shortLabel = truncateOptionLabel(it.label, maxLen);
+                const valJs = escapeHtml(it.value).replace(/'/g, '&#39;');
+                return `
+                    <label class="ms-option" title="${escapeHtml(it.label)}">
+                        <input type="checkbox" ${checked} data-ms-filter="${key}" value="${escapeHtml(it.value)}" onchange="handleMultiSelectCheckbox(this)">
+                        <span class="truncate">${escapeHtml(shortLabel)}</span>
+                    </label>
+                `;
+            }).join('');
+
+            updateMultiSelectTriggerLabel(key);
+        }
+
+        function handleMultiSelectCheckbox(chk) {
+            const key = chk.getAttribute('data-ms-filter');
+            const val = chk.value;
+            const sel = multiFilterState[key];
+            if (!sel) return;
+            if (chk.checked) sel.add(val);
+            else sel.delete(val);
+            updateMultiSelectTriggerLabel(key);
+            render();
+        }
+
+        function getUniqueSortedItems(values) {
             const seen = new Set();
             const unique = [];
             values.forEach(v => {
@@ -1544,26 +1778,19 @@ self.addEventListener('notificationclick', (event) => {
                 const key = raw.toLowerCase();
                 if (!seen.has(key)) {
                     seen.add(key);
-                    unique.push(raw);
+                    unique.push({ value: raw, label: raw });
                 }
             });
-            unique.sort((a, b) => a.localeCompare(b, 'pt-BR'));
-            select.innerHTML = `<option value="all">${escapeHtml(defaultLabel)}</option>` +
-                unique.map(raw => {
-                    const shortLabel = truncateOptionLabel(raw, maxLen);
-                    return `<option value="${escapeHtml(raw)}" title="${escapeHtml(raw)}">${escapeHtml(shortLabel)}</option>`;
-                }).join('');
-            if (current !== 'all' && Array.from(select.options).some(o => o.value === current)) {
-                select.value = current;
-            } else {
-                select.value = 'all';
-            }
+            unique.sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
+            return unique;
         }
 
         function syncFilterColumnOptions() {
-            populateFilterSelect('filterEvent', 'Todos Eventos', events.map(ev => ev.title), 15);
-            populateFilterSelect('filterLocation', 'Todos Locais', events.map(ev => ev.location), 15);
-            populateFilterSelect('filterTask', 'Todas Tarefas', events.map(ev => ev.task), 15);
+            renderMultiSelectOptions('month', MONTH_OPTIONS, 15);
+            renderMultiSelectOptions('event', getUniqueSortedItems(events.map(ev => ev.title)), 15);
+            renderMultiSelectOptions('category', getUniqueSortedItems(availableCategories), 15);
+            renderMultiSelectOptions('location', getUniqueSortedItems(events.map(ev => ev.location)), 15);
+            renderMultiSelectOptions('task', getUniqueSortedItems(events.map(ev => ev.task)), 15);
 
             const respValues = [];
             events.forEach(ev => {
@@ -1576,7 +1803,7 @@ self.addEventListener('notificationclick', (event) => {
             participants.forEach(p => {
                 if (p && p.name) respValues.push(p.name);
             });
-            populateFilterSelect('filterResponsible', 'Todos Resp.', respValues, 15);
+            renderMultiSelectOptions('responsible', getUniqueSortedItems(respValues), 15);
         }
 
         function syncAvailableCategories() {
@@ -1585,45 +1812,39 @@ self.addEventListener('notificationclick', (event) => {
                     availableCategories.push(ev.category);
                 }
             });
-            const select = document.getElementById('filterCategory');
-            if (!select) return;
-            const current = select.value;
-            select.innerHTML = '<option value="all">Todas Categorias</option>' +
-                availableCategories.map(c => `<option value="${escapeHtml(c)}" title="${escapeHtml(c)}">${escapeHtml(truncateOptionLabel(c, 15))}</option>`).join('');
-            if (Array.from(select.options).some(o => o.value === current)) {
-                select.value = current;
-            }
             syncFilterColumnOptions();
         }
 
         function clearFilters() {
             document.getElementById('filterDate').value = '';
-            document.getElementById('filterMonth').value = 'all';
-            document.getElementById('filterEvent').value = 'all';
-            document.getElementById('filterCategory').value = 'all';
-            document.getElementById('filterLocation').value = 'all';
-            document.getElementById('filterTask').value = 'all';
-            document.getElementById('filterResponsible').value = 'all';
+            Object.keys(multiFilterState).forEach(k => {
+                multiFilterState[k].clear();
+                updateMultiSelectTriggerLabel(k);
+            });
+            closeAllMultiSelects();
             render();
         }
 
         function getFilteredEvents() {
             const fDate = document.getElementById('filterDate').value;
-            const fMonth = document.getElementById('filterMonth').value;
-            const fEvent = (document.getElementById('filterEvent').value || 'all').toLowerCase().trim();
-            const fCategory = document.getElementById('filterCategory').value;
-            const fLocation = (document.getElementById('filterLocation').value || 'all').toLowerCase().trim();
-            const fTask = (document.getElementById('filterTask').value || 'all').toLowerCase().trim();
-            const fResp = (document.getElementById('filterResponsible').value || 'all').toLowerCase().trim();
+            const fMonths = multiFilterState.month;
+            const fEvents = new Set(Array.from(multiFilterState.event).map(v => v.toLowerCase().trim()));
+            const fCategories = new Set(Array.from(multiFilterState.category).map(v => v.toLowerCase().trim()));
+            const fLocations = new Set(Array.from(multiFilterState.location).map(v => v.toLowerCase().trim()));
+            const fTasks = new Set(Array.from(multiFilterState.task).map(v => v.toLowerCase().trim()));
+            const fResps = new Set(Array.from(multiFilterState.responsible).map(v => v.toLowerCase().trim()));
 
             return events.filter(ev => {
                 if (fDate && ev.date !== fDate) return false;
-                if (fMonth !== 'all' && (!ev.date || ev.date.substring(5, 7) !== fMonth)) return false;
-                if (fEvent !== 'all' && (ev.title || '').toLowerCase().trim() !== fEvent) return false;
-                if (fCategory !== 'all' && ev.category !== fCategory) return false;
-                if (fLocation !== 'all' && (ev.location || '').toLowerCase().trim() !== fLocation) return false;
-                if (fTask !== 'all' && (ev.task || '').toLowerCase().trim() !== fTask) return false;
-                if (fResp !== 'all' && !(ev.respName || '').toLowerCase().split(',').map(s => s.trim()).includes(fResp)) return false;
+                if (fMonths.size > 0 && (!ev.date || !fMonths.has(ev.date.substring(5, 7)))) return false;
+                if (fEvents.size > 0 && !fEvents.has((ev.title || '').toLowerCase().trim())) return false;
+                if (fCategories.size > 0 && !fCategories.has((ev.category || '').toLowerCase().trim())) return false;
+                if (fLocations.size > 0 && !fLocations.has((ev.location || '').toLowerCase().trim())) return false;
+                if (fTasks.size > 0 && !fTasks.has((ev.task || '').toLowerCase().trim())) return false;
+                if (fResps.size > 0) {
+                    const evResps = (ev.respName || '').toLowerCase().split(',').map(s => s.trim()).filter(Boolean);
+                    if (!evResps.some(r => fResps.has(r))) return false;
+                }
                 return true;
             }).sort((a, b) => {
                 const cmpDate = (a.date || '').localeCompare(b.date || '');
